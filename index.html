@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pitch Legend — Soccer Career Simulator</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel2: #1c2330;
+    --border: #2d3748;
+    --green: #2ea44f;
+    --green-bright: #3fb950;
+    --gold: #e3b341;
+    --red: #f85149;
+    --blue: #58a6ff;
+    --text: #e6edf3;
+    --muted: #8b949e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -100px, #14321f 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  h1, h2, h3 { font-weight: 700; }
+  .hidden { display: none !important; }
+
+  /* ---------- Setup screen ---------- */
+  #setup-screen { text-align: center; padding-top: 40px; }
+  .logo { font-size: 46px; letter-spacing: 2px; margin-bottom: 6px; }
+  .logo span { color: var(--green-bright); }
+  .tagline { color: var(--muted); margin-bottom: 34px; font-size: 15px; }
+  .setup-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 30px; max-width: 460px; margin: 0 auto; text-align: left;
+  }
+  .setup-card label { display: block; color: var(--muted); font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .setup-card input, .setup-card select {
+    width: 100%; padding: 11px 13px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--text); font-size: 15px; outline: none;
+  }
+  .setup-card input:focus, .setup-card select:focus { border-color: var(--green); }
+  .pos-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pos-btn {
+    padding: 12px 4px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2);
+    color: var(--text); cursor: pointer; font-size: 14px; font-weight: 600; text-align: center;
+  }
+  .pos-btn small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; margin-top: 3px; }
+  .pos-btn.selected { border-color: var(--green-bright); background: #16301f; }
+  .btn {
+    display: inline-block; padding: 12px 26px; border-radius: 8px; border: none; cursor: pointer;
+    background: var(--green); color: #fff; font-size: 15px; font-weight: 700; letter-spacing: .5px;
+  }
+  .btn:hover { background: var(--green-bright); }
+  .btn.secondary { background: var(--panel2); border: 1px solid var(--border); color: var(--text); font-weight: 600; }
+  .btn.secondary:hover { border-color: var(--muted); background: var(--panel2); }
+  .btn.gold { background: var(--gold); color: #1a1a1a; }
+  .btn.danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+
+  /* ---------- Game layout ---------- */
+  #game-screen { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 820px) { #game-screen { grid-template-columns: 1fr; } }
+
+  .player-card {
+    background: linear-gradient(160deg, #1d2b3a 0%, var(--panel) 55%);
+    border: 1px solid var(--border); border-radius: 14px; padding: 20px; position: sticky; top: 16px;
+  }
+  .player-card .ovr {
+    font-size: 44px; font-weight: 800; color: var(--gold); line-height: 1;
+  }
+  .player-card .ovr small { font-size: 13px; color: var(--muted); font-weight: 600; display: block; letter-spacing: 2px; }
+  .pc-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+  .pc-name { font-size: 21px; font-weight: 800; }
+  .pc-sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .attr-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin: 7px 0; }
+  .attr-row .bar { flex: 1; height: 7px; background: #0b0f14; border-radius: 4px; margin: 0 10px; overflow: hidden; }
+  .attr-row .bar i { display: block; height: 100%; border-radius: 4px; background: var(--green-bright); }
+  .attr-row b { width: 26px; text-align: right; }
+  .attr-row span.lbl { width: 34px; color: var(--muted); }
+  .meter { margin-top: 14px; }
+  .meter .attr-row .bar i.energy { background: var(--blue); }
+  .meter .attr-row .bar i.form { background: var(--gold); }
+  .meter .attr-row .bar i.morale { background: #bc8cff; }
+  .money-line { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; display: flex; justify-content: space-between; }
+  .money-line b { color: var(--green-bright); }
+
+  .main-panel { min-width: 0; }
+  .topbar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
+  }
+  .topbar .club { font-weight: 800; font-size: 17px; }
+  .topbar .club small { color: var(--muted); font-weight: 400; display: block; font-size: 12px; }
+  .topbar .season-info { text-align: right; font-size: 13px; color: var(--muted); }
+  .topbar .season-info b { color: var(--text); font-size: 15px; display: block; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel);
+    color: var(--muted); cursor: pointer; font-size: 13.5px; font-weight: 600;
+  }
+  .tab-btn.active { background: #16301f; border-color: var(--green); color: var(--text); }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 14px; }
+  .panel h3 { margin-bottom: 12px; font-size: 16px; }
+  .panel h3 .sub { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+
+  .action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .action-card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    cursor: pointer; text-align: center;
+  }
+  .action-card:hover { border-color: var(--green); }
+  .action-card.done { border-color: var(--green-bright); background: #16301f; }
+  .action-card .ico { font-size: 24px; }
+  .action-card .nm { font-weight: 700; font-size: 14px; margin: 6px 0 2px; }
+  .action-card .fx { color: var(--muted); font-size: 12px; }
+
+  .news-item { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; line-height: 1.45; }
+  .news-item:last-child { border-bottom: none; }
+  .news-item .wk { color: var(--muted); font-size: 12px; margin-right: 8px; }
+  .news-item.good { border-left: 3px solid var(--green-bright); padding-left: 10px; }
+  .news-item.bad { border-left: 3px solid var(--red); padding-left: 10px; }
+  .news-item.gold { border-left: 3px solid var(--gold); padding-left: 10px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  td { padding: 7px 8px; border-bottom: 1px solid #1f2733; }
+  tr.me td { background: #16301f; font-weight: 700; }
+  td.num, th.num { text-align: right; }
+
+  .stat-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+  .stat-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; }
+  .stat-box b { display: block; font-size: 24px; }
+  .stat-box span { color: var(--muted); font-size: 12px; }
+
+  /* Match modal */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(4, 8, 12, .82); display: flex;
+    align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto;
+  }
+  .scoreline { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 20px; }
+  .scoreline .team { flex: 1; text-align: center; font-weight: 700; font-size: 15px; }
+  .scoreline .score { font-size: 40px; font-weight: 800; padding: 0 18px; white-space: nowrap; }
+  .match-events { font-size: 14px; line-height: 1.7; margin-bottom: 14px; }
+  .match-events .ev { padding: 3px 0; }
+  .rating-badge {
+    display: inline-block; padding: 4px 14px; border-radius: 20px; font-weight: 800; font-size: 18px;
+  }
+  .rating-badge.high { background: #16301f; color: var(--green-bright); border: 1px solid var(--green); }
+  .rating-badge.mid { background: #2d2a17; color: var(--gold); border: 1px solid var(--gold); }
+  .rating-badge.low { background: #301716; color: var(--red); border: 1px solid var(--red); }
+
+  .offer-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 10px; }
+  .offer-card .oc-club { font-weight: 800; font-size: 16px; }
+  .offer-card .oc-details { color: var(--muted); font-size: 13px; margin: 5px 0 12px; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; background: var(--panel); border: 1px solid var(--border); color: var(--muted); margin-left: 6px; }
+  .badge.t1 { color: var(--gold); border-color: var(--gold); }
+  .badge.t2 { color: var(--blue); border-color: var(--blue); }
+
+  .trophy-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .trophy { background: var(--panel2); border: 1px solid var(--gold); color: var(--gold); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+
+  /* Mini-games & events */
+  .mg-wrap { text-align: center; }
+  .timing-track { position: relative; height: 28px; background: #0b0f14; border: 1px solid var(--border); border-radius: 14px; margin: 20px 0; overflow: hidden; }
+  .timing-zone { position: absolute; top: 0; bottom: 0; }
+  .timing-zone.good { background: #2d2a17; }
+  .timing-zone.perfect { background: #16301f; border-left: 1px solid var(--green); border-right: 1px solid var(--green); }
+  .timing-marker { position: absolute; top: -2px; bottom: -2px; width: 5px; background: #fff; border-radius: 3px; box-shadow: 0 0 10px #fff; left: 0; }
+  .goal-mouth { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 6px; max-width: 360px; margin: 16px auto 4px; padding: 12px; background: linear-gradient(#12202e, #0b0f14); border: 3px solid #ffffff33; border-bottom: none; border-radius: 10px 10px 0 0; }
+  .goal-zone { height: 54px; border: 1px dashed #ffffff2e; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); text-align: center; }
+  .goal-zone:hover { background: #16301f; border-color: var(--green); color: var(--text); }
+  .event-choice { display: block; width: 100%; text-align: left; margin-top: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); cursor: pointer; font-size: 14px; font-family: inherit; }
+  .event-choice:hover { border-color: var(--green); }
+  .event-choice small { display: block; color: var(--muted); margin-top: 3px; }
+  .mg-result { font-size: 20px; font-weight: 800; margin: 14px 0; }
+
+  #retire-screen { text-align: center; padding-top: 30px; }
+  .legacy-title { font-size: 34px; color: var(--gold); margin: 10px 0; }
+  .fade-muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ============ SETUP ============ -->
+  <div id="setup-screen">
+    <h1 class="logo">⚽ PITCH <span>LEGEND</span></h1>
+    <p class="tagline">Take a 16-year-old prospect from the lower leagues to footballing immortality.</p>
+    <div class="setup-card">
+      <label>Player name</label>
+      <input id="inp-name" type="text" maxlength="24" placeholder="e.g. Leo Fafico" value="">
+      <label>Nationality</label>
+      <select id="inp-nation">
+        <option>Argentina</option><option>Brazil</option><option>England</option><option>France</option>
+        <option>Germany</option><option>Italy</option><option>Japan</option><option selected>Mexico</option>
+        <option>Netherlands</option><option>Nigeria</option><option>Portugal</option><option>Spain</option>
+        <option>USA</option><option>Uruguay</option>
+      </select>
+      <label>Position</label>
+      <div class="pos-grid" id="pos-grid">
+        <div class="pos-btn" data-pos="GK">GK<small>Goalkeeper</small></div>
+        <div class="pos-btn" data-pos="DEF">DEF<small>Defender</small></div>
+        <div class="pos-btn" data-pos="MID">MID<small>Midfielder</small></div>
+        <div class="pos-btn selected" data-pos="FWD">FWD<small>Forward</small></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-start" style="flex:1">Start Career</button>
+      </div>
+      <div class="btn-row hidden" id="continue-row">
+        <button class="btn gold" id="btn-continue" style="flex:1">Continue Saved Career</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ GAME ============ -->
+  <div id="game-screen" class="hidden">
+    <!-- Sidebar player card -->
+    <div class="player-card">
+      <div class="pc-head">
+        <div>
+          <div class="pc-name" id="pc-name">—</div>
+          <div class="pc-sub" id="pc-sub">—</div>
+        </div>
+        <div class="ovr"><span id="pc-ovr">—</span><small>OVR</small></div>
+      </div>
+      <div id="pc-attrs"></div>
+      <div class="meter">
+        <div class="attr-row"><span class="lbl">NRG</span><div class="bar"><i class="energy" id="bar-energy"></i></div><b id="val-energy">—</b></div>
+        <div class="attr-row"><span class="lbl">FRM</span><div class="bar"><i class="form" id="bar-form"></i></div><b id="val-form">—</b></div>
+        <div class="attr-row"><span class="lbl">MRL</span><div class="bar"><i class="morale" id="bar-morale"></i></div><b id="val-morale">—</b></div>
+      </div>
+      <div class="money-line"><span>Wage <b id="pc-wage">—</b>/wk</span><span>Bank <b id="pc-money">—</b></span></div>
+      <div class="money-line" style="border:none;padding-top:4px"><span class="fade-muted">Reputation</span><b id="pc-rep" style="color:var(--gold)">—</b></div>
+    </div>
+
+    <!-- Main -->
+    <div class="main-panel">
+      <div class="topbar">
+        <div class="club" id="tb-club">—<small id="tb-league">—</small></div>
+        <div class="season-info"><b id="tb-season">—</b><span id="tb-week">—</span></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab-week">This Week</button>
+        <button class="tab-btn" data-tab="tab-table">League Table</button>
+        <button class="tab-btn" data-tab="tab-stats">My Stats</button>
+        <button class="tab-btn" data-tab="tab-history">Career</button>
+      </div>
+
+      <!-- THIS WEEK -->
+      <div id="tab-week" class="tab-page">
+        <div class="panel">
+          <h3>Weekly Activity <span class="sub" id="act-hint">Pick one activity, then play your match</span></h3>
+          <div class="action-grid" id="action-grid"></div>
+        </div>
+        <div class="panel">
+          <h3>Next Match</h3>
+          <div id="next-match-info" style="font-size:15px;margin-bottom:14px;"></div>
+          <button class="btn" id="btn-play">▶ &nbsp;Play Match</button>
+          <button class="btn secondary hidden" id="btn-endseason">Finish Season →</button>
+        </div>
+        <div class="panel">
+          <h3>News Feed</h3>
+          <div id="news-feed"></div>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div id="tab-table" class="tab-page hidden">
+        <div class="panel">
+          <h3 id="table-title">League Table</h3>
+          <table>
+            <thead><tr><th>#</th><th>Club</th><th class="num">P</th><th class="num">W</th><th class="num">D</th><th class="num">L</th><th class="num">GD</th><th class="num">Pts</th></tr></thead>
+            <tbody id="league-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div id="tab-stats" class="tab-page hidden">
+        <div class="panel">
+          <h3>This Season</h3>
+          <div class="stat-boxes" id="season-stat-boxes"></div>
+        </div>
+        <div class="panel">
+          <h3>Career Totals</h3>
+          <div class="stat-boxes" id="career-stat-boxes"></div>
+        </div>
+        <div class="panel">
+          <h3>Trophy Cabinet</h3>
+          <div class="trophy-list" id="trophy-list"><span class="fade-muted">Nothing yet. Go win something.</span></div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div id="tab-history" class="tab-page hidden">
+        <div class="panel">
+          <h3>Season by Season</h3>
+          <table>
+            <thead><tr><th>Season</th><th>Club</th><th class="num">Age</th><th class="num">Apps</th><th class="num">Goals</th><th class="num">Assists</th><th class="num">Avg</th><th class="num">Pos</th></tr></thead>
+            <tbody id="history-body"><tr><td colspan="8" class="fade-muted">Your first season is underway.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h3>Options</h3>
+          <div class="btn-row" style="margin-top:0">
+            <button class="btn secondary" id="btn-save">💾 Save Game</button>
+            <button class="btn danger" id="btn-retire-now">Retire Now</button>
+            <button class="btn danger" id="btn-newgame">Delete & New Career</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RETIREMENT ============ -->
+  <div id="retire-screen" class="hidden">
+    <h1 class="logo">🏆 CAREER <span>OVER</span></h1>
+    <div class="legacy-title" id="legacy-title">—</div>
+    <p class="fade-muted" id="legacy-sub" style="margin-bottom:24px">—</p>
+    <div class="panel" style="max-width:640px;margin:0 auto 14px;text-align:left">
+      <h3>Final Career Numbers</h3>
+      <div class="stat-boxes" id="final-stat-boxes"></div>
+    </div>
+    <div class="panel" style="max-width:640px;margin:0 auto 14px;text-align:left">
+      <h3>Trophies & Honours</h3>
+      <div class="trophy-list" id="final-trophies"></div>
+    </div>
+    <button class="btn" id="btn-restart">Start a New Career</button>
+  </div>
+</div>
+
+<!-- Match / event modal -->
+<div class="overlay hidden" id="overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+"use strict";
+// ============================== DATA ==============================
+const SAVE_KEY = "pitchLegendSave_v1";
+const POSITIONS = { GK:"Goalkeeper", DEF:"Defender", MID:"Midfielder", FWD:"Forward" };
+const ATTR_NAMES = { pac:"PAC", sho:"SHO", pas:"PAS", dri:"DRI", def:"DEF", phy:"PHY" };
+
+// 5 tiers. Tier 5 = where you start. Tier 1 = elite Europe.
+const LEAGUES = [
+  { tier:1, name:"Continental Super League", strength:[82,92], wageMult:60 },
+  { tier:2, name:"National First Division",  strength:[74,84], wageMult:18 },
+  { tier:3, name:"National Second Division", strength:[66,76], wageMult:6 },
+  { tier:4, name:"Regional Championship",    strength:[58,68], wageMult:2.2 },
+  { tier:5, name:"Amateur District League",  strength:[48,58], wageMult:1 },
+];
+const CLUB_NAMES = {
+  1:["Real Madrera","FC Bavaria","Paris Étoile","Manchester Crown","Juvenal FC","Città Milano","Atlético Costa","Ajax Oranje","Lisboa Águias","Chelsford Blues","Borussia Westfalen","Internazionale Nord"],
+  2:["Sevilla Sur","Olympique Azur","Leeds Union","Napoli Vesuvio","Frankfurt Adler","Porto Dragões","Villarroja CF","Athletic Norte","Roma Lupa","Brighton Gulls","Leverkusen Werk","Marseille Port"],
+  3:["Union Cordoba","FC Sankt Pauli","Ipswich Town Hall","Granada Alhambra","Metz Lorraine","Cadiz Bahía","Hull Tigers","Parma Ducale","Bochum Ruhr","Sporting Braga Norte","Almería Sol","Nantes Canaris"],
+  4:["Rio Verde FC","Deportivo Cactus","Puebla Angels","Toluca Devils","San Luis Royals","Oaxaca Warriors","Chivas del Valle","Monterrey Steel","Tijuana Border","Querétaro Roosters","León Emeralds","Pachuca Miners"],
+  5:["Barrio United","Los Tigres del Sur","CD Esperanza","Atlético Callejero","Rayo Chiquito","Deportivo La Loma","Club Estrella","Halcones FC","La Cantera SC","Unión Vecinal","Real Potrero","Ferro Viejo"],
+};
+const NPC_FIRST = ["Marco","Jonas","Diego","Kwame","Yuto","Erik","Pablo","Liam","Sergei","Matheus","Ousmane","Tomás","Ivan","Ricardo","Emil","Andrés"];
+const NPC_LAST  = ["Silva","Berg","Ramírez","Okafor","Tanaka","Larsen","Duarte","Walker","Petrov","Costa","Traoré","Vidal","Moreno","Klein","Rossi","Vargas"];
+
+// ============================== STATE ==============================
+let G = null; // full game state
+
+const rnd = (a,b) => a + Math.random() * (b - a);
+const irnd = (a,b) => Math.floor(rnd(a, b + 1));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const money = n => n >= 1e6 ? "$" + (n/1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + Math.round(n/1e3) + "K" : "$" + Math.round(n);
+
+function overall(p) {
+  const a = p.attrs;
+  let w;
+  switch (p.pos) {
+    case "GK":  w = { pac:.05, sho:.02, pas:.13, dri:.05, def:.45, phy:.30 }; break;
+    case "DEF": w = { pac:.15, sho:.03, pas:.14, dri:.08, def:.38, phy:.22 }; break;
+    case "MID": w = { pac:.14, sho:.16, pas:.30, dri:.20, def:.10, phy:.10 }; break;
+    default:    w = { pac:.22, sho:.32, pas:.12, dri:.22, def:.02, phy:.10 }; // FWD
+  }
+  let o = 0; for (const k in w) o += a[k] * w[k];
+  return Math.round(o);
+}
+
+function newPlayer(name, nation, pos) {
+  const base = () => irnd(42, 55);
+  const attrs = { pac:base(), sho:base(), pas:base(), dri:base(), def:base(), phy:irnd(38,48) };
+  // small positional head start
+  if (pos === "FWD") { attrs.sho += 8; attrs.pac += 5; }
+  if (pos === "MID") { attrs.pas += 8; attrs.dri += 5; }
+  if (pos === "DEF") { attrs.def += 10; attrs.phy += 4; }
+  if (pos === "GK")  { attrs.def += 12; attrs.phy += 6; }
+  return {
+    name, nation, pos, age: 16,
+    attrs,
+    potential: irnd(84, 97),        // hidden ceiling
+    energy: 100, form: 50, morale: 70,
+    money: 500, wage: 120,
+    reputation: 5,                  // 0..100
+    seasonStats: freshSeasonStats(),
+    careerStats: { apps:0, goals:0, assists:0, cleanSheets:0, motm:0, ratingsSum:0, seasons:0 },
+    trophies: [],
+    history: [],
+  };
+}
+const freshSeasonStats = () => ({ apps:0, goals:0, assists:0, cleanSheets:0, motm:0, ratingsSum:0 });
+
+function genLeague(tier) {
+  const L = LEAGUES.find(l => l.tier === tier);
+  const clubs = CLUB_NAMES[tier].map(n => ({
+    name: n,
+    strength: Math.round(rnd(L.strength[0], L.strength[1])),
+    pts:0, w:0, d:0, l:0, gf:0, ga:0,
+  }));
+  return clubs;
+}
+
+function newGame(name, nation, pos) {
+  const player = newPlayer(name, nation, pos);
+  const clubs = genLeague(5);
+  const myClub = clubs[irnd(0, clubs.length - 1)].name;
+  G = {
+    player, tier: 5, clubName: myClub, clubs,
+    season: 1, year: 2026, week: 1,
+    totalRounds: (clubs.length - 1) * 2, // 22 rounds
+    trainedThisWeek: false, lastTraining: null,
+    news: [],
+    topScorerNPC: { name: npcName(), goals: 0 },
+    eventCooldowns: {}, weekCount: 0,
+    retired: false,
+  };
+  addNews(`Welcome to ${myClub}! Coach says: "Show me you belong here, kid."`, "good");
+  addNews(`${player.name} (${player.age}) signs first contract: ${money(player.wage)}/week.`);
+}
+
+const npcName = () => pick(NPC_FIRST) + " " + pick(NPC_LAST);
+
+function myClubObj() { return G.clubs.find(c => c.name === G.clubName); }
+function leagueInfo() { return LEAGUES.find(l => l.tier === G.tier); }
+
+function addNews(text, kind) {
+  G.news.unshift({ week: `S${G.season} W${G.week}`, text, kind: kind || "" });
+  if (G.news.length > 40) G.news.pop();
+}
+
+// ============================== TRAINING ==============================
+const TRAININGS = [
+  { id:"pac", ico:"🏃", nm:"Sprints",    fx:"+Pace",      attr:"pac", cost:22 },
+  { id:"sho", ico:"🎯", nm:"Finishing",  fx:"+Shooting",  attr:"sho", cost:22 },
+  { id:"pas", ico:"🧠", nm:"Playmaking", fx:"+Passing",   attr:"pas", cost:22 },
+  { id:"dri", ico:"✨", nm:"Ball Skills",fx:"+Dribbling", attr:"dri", cost:22 },
+  { id:"def", ico:"🛡️", nm:"Defending",  fx:"+Defending", attr:"def", cost:22 },
+  { id:"phy", ico:"💪", nm:"Gym",        fx:"+Physical",  attr:"phy", cost:22 },
+  { id:"rest",ico:"🛌", nm:"Rest",       fx:"+40 Energy", attr:null,  cost:0  },
+];
+
+// stat nudge helpers (used by events, mini-games, matches)
+function mor(n) { G.player.morale = clamp(G.player.morale + n, 0, 100); }
+function nrg(n) { G.player.energy = clamp(G.player.energy + n, 0, 100); }
+function frm(n) { G.player.form = clamp(G.player.form + n, 0, 100); }
+function rep(n) { G.player.reputation = clamp(G.player.reputation + n, 0, 100); }
+function weightedPick(ws) {
+  const total = ws.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r <= 0) return i; }
+  return ws.length - 1;
+}
+
+// Generic timing-bar mini-game: stop the marker in the green zone.
+// Higher relevant stat = bigger sweet spot and slower marker.
+function timingMiniGame(cfg) {
+  const stat = cfg.stat;
+  const perfectW = clamp(6 + stat * 0.10, 6, 18);
+  const goodW = clamp(20 + stat * 0.22, 20, 46);
+  const speed = clamp(2.6 - stat * 0.012, 1.3, 2.6);
+  showModal(`<div class="mg-wrap"><h2>${cfg.title}</h2>
+    <p class="fade-muted" style="margin:10px 0">${cfg.desc}</p>
+    <div class="timing-track">
+      <div class="timing-zone good" style="left:${50 - goodW/2}%;width:${goodW}%"></div>
+      <div class="timing-zone perfect" style="left:${50 - perfectW/2}%;width:${perfectW}%"></div>
+      <div class="timing-marker" id="mg-marker"></div>
+    </div>
+    <div style="text-align:center"><button class="btn" id="mg-stop">${cfg.btn}</button></div></div>`);
+  let pos = 0, dir = 1, raf;
+  const step = () => {
+    pos += dir * speed;
+    if (pos >= 100) { pos = 100; dir = -1; } else if (pos <= 0) { pos = 0; dir = 1; }
+    $("mg-marker").style.left = pos + "%";
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+  $("mg-stop").onclick = () => {
+    cancelAnimationFrame(raf);
+    const d = Math.abs(pos - 50);
+    cfg.onGrade(d <= perfectW / 2 ? "perfect" : d <= goodW / 2 ? "good" : "miss", irnd(5, 88));
+  };
+}
+
+function doTraining(t) {
+  const p = G.player;
+  if (G.trainedThisWeek) return;
+  if (t.id === "rest") {
+    p.energy = clamp(p.energy + 40, 0, 100);
+    addNews("Recovery week: feeling fresh again.");
+    completeTraining(t);
+    return;
+  }
+  if (p.energy < t.cost) { flashModal("Too tired 😮‍💨", "<p>Not enough energy to train hard. Choose <b>Rest</b> this week instead.</p>"); return; }
+  p.energy -= t.cost;
+  // growth: young players grow fast, capped by potential, harder as attribute rises
+  const ovr = overall(p);
+  const ageFactor = p.age <= 21 ? 1.6 : p.age <= 25 ? 1.1 : p.age <= 29 ? 0.7 : 0.35;
+  const headroom = clamp((p.potential - ovr) / 20, 0.1, 1.5);
+  const attrRoom = clamp((99 - p.attrs[t.attr]) / 40, 0.1, 1.2);
+  const baseGain = rnd(0.6, 1.6) * ageFactor * headroom * attrRoom;
+  if (Math.random() < 0.4) { coachChallenge(t, baseGain); return; }
+  applyTrainingGain(t, baseGain, 1);
+  completeTraining(t);
+}
+function applyTrainingGain(t, gain, mult) {
+  const p = G.player;
+  let g = gain * mult;
+  if (mult === 1 && Math.random() < 0.08) { g *= 2.2; addNews(`Breakthrough session! ${t.nm} training really clicked.`, "good"); }
+  p.attrs[t.attr] = clamp(p.attrs[t.attr] + g, 1, 99);
+  return g;
+}
+function completeTraining(t) {
+  G.trainedThisWeek = true;
+  G.lastTraining = t.id;
+  render();
+  saveGame();
+}
+function coachChallenge(t, baseGain) {
+  timingMiniGame({
+    title: `${t.ico} Coach's Challenge: ${t.nm}`,
+    desc: "The coach sets up a precision drill. Nail the green zone for double gains!",
+    btn: "⚡ GO",
+    stat: G.player.attrs[t.attr],
+    onGrade(grade) {
+      let head, sub, mult;
+      if (grade === "perfect") { mult = 2.0; mor(4); head = "💥 Perfect drill!"; sub = "The coach is speechless. Double training gains!"; }
+      else if (grade === "good") { mult = 1.3; head = "👍 Solid work"; sub = "Clean execution — bonus gains earned."; }
+      else { mult = 0.55; mor(-2); head = "😬 Sloppy"; sub = "You shanked it. The drill fizzles out."; }
+      const g = applyTrainingGain(t, baseGain, mult);
+      showModal(`<div class="mg-wrap"><h2>${head}</h2><p class="fade-muted" style="margin:12px 0">${sub}</p>
+        <div class="mg-result" style="color:var(--green-bright)">+${g.toFixed(1)} ${ATTR_NAMES[t.attr]}</div>
+        <button class="btn" id="mg-continue">Continue</button></div>`);
+      $("mg-continue").onclick = () => { closeModal(); completeTraining(t); };
+    }
+  });
+}
+
+// ============================== RANDOM EVENTS ==============================
+function pokerStake(p) { return Math.min(p.money, Math.max(100, p.wage * 3)); }
+
+const EVENTS = [
+  { id:"fan", w:8, cd:6, title:"🧒 A Young Fan", text:p=>`A kid in a ${G.clubName} shirt waits outside training just to meet ${p.name}. "You're my favourite player!"`, choices:[
+    { label:"Sign the shirt & take a photo", sub:"+8 Morale", apply(p){ mor(8); return ["Made a young fan's day outside training. Feels good.", "good"]; } },
+  ]},
+  { id:"nightout", w:9, cd:5, title:"🎉 Team Night Out", text:()=>"The squad is heading out to celebrate. The captain insists you come.", choices:[
+    { label:"Go out with the lads", sub:"+9 Morale, −14 Energy, small scandal risk", apply(){ mor(9); nrg(-14); if (Math.random() < 0.18) { rep(-2); return ["Photos of the night out hit social media. The gaffer is not amused.", "bad"]; } return ["Great night out — team spirit is flying.", "good"]; } },
+    { label:"Stay home and recover", sub:"+8 Energy, −4 Morale", apply(){ nrg(8); mor(-4); return ["Skipped the night out. The lads called you 'grandpa' at training."]; } },
+  ]},
+  { id:"interview", w:8, cd:7, title:"🎙️ Post-Training Interview", text:()=>"A TV crew grabs you after training. The reporter asks about your ambitions.", choices:[
+    { label:"Stay humble", sub:"+4 Morale, +1 Rep", apply(){ mor(4); rep(1); return ["Your humble interview goes down well with the fans.", "good"]; } },
+    { label:"\"I'll be the best in the world\"", sub:"+3 Rep, but pressure can hurt form", apply(){ rep(3); if (Math.random() < 0.4) { frm(-8); return ["Your bold interview makes headlines — now everyone expects magic.", "bad"]; } mor(5); return ["Your confidence electrifies the fanbase!", "gold"]; } },
+  ]},
+  { id:"sponsor", w:6, cd:16, cond:p=>p.reputation>=20, title:"👟 Sponsorship Offer", text:p=>`A boot brand offers ${p.name} an endorsement deal worth ${money(Math.round(300*p.reputation))}.`, choices:[
+    { label:"Sign the deal", sub:p=>"+"+money(Math.round(300*p.reputation)), apply(p){ const amt = Math.round(300*p.reputation); p.money += amt; return [`Signed a boot sponsorship worth ${money(amt)}!`, "gold"]; } },
+    { label:"Hold out for bigger brands", sub:"+2 Morale", apply(){ mor(2); return ["Turned down the boot deal. Betting on yourself."]; } },
+  ]},
+  { id:"poker", w:6, cd:8, title:"🃏 Poker Night", text:p=>`The dressing-room poker game is on. Buy-in: ${money(pokerStake(p))}.`, choices:[
+    { label:"Take a seat", sub:"50/50 — double or nothing", apply(p){ const s = pokerStake(p); if (Math.random() < 0.5) { p.money += s; mor(6); return [`Cleaned out the poker table — won ${money(s)}!`, "good"]; } p.money -= s; mor(-5); return [`Lost ${money(s)} at poker. The keeper had a flush.`, "bad"]; } },
+    { label:"Sit this one out", sub:"No risk", apply(){ return ["Skipped poker night and got an early sleep."]; } },
+  ]},
+  { id:"extracoach", w:9, cd:5, title:"📋 Extra Session", text:()=>"The coach offers to stay late for one-on-one work.", choices:[
+    { label:"Stay late", sub:"+Random attribute, −12 Energy", apply(p){ const k = pick(Object.keys(ATTR_NAMES)); p.attrs[k] = clamp(p.attrs[k] + rnd(0.5, 1.2), 1, 99); nrg(-12); return [`Extra session with the coach — ${ATTR_NAMES[k]} improved.`, "good"]; } },
+    { label:"Head home", sub:"+4 Energy", apply(){ nrg(4); return ["Went home early to rest instead of extra training."]; } },
+  ]},
+  { id:"family", w:7, cd:9, title:"🏠 Family Visit", text:p=>`Your family travels from ${p.nation} to watch you play this week.`, choices:[
+    { label:"Spend the day with them", sub:"+10 Morale, +5 Energy", apply(){ mor(10); nrg(5); return ["A day with family — batteries fully recharged.", "good"]; } },
+  ]},
+  { id:"flu", w:5, cd:12, title:"🤒 Flu Outbreak", text:()=>"Half the squad is down with the flu... and now you're feeling feverish too.", choices:[
+    { label:"Tough it out", sub:"−20 Energy, −8 Form", apply(){ nrg(-20); frm(-8); return ["Playing through the flu this week. Rough.", "bad"]; } },
+  ]},
+  { id:"charity", w:6, cd:12, title:"❤️ Charity Match", text:p=>`A children's hospital asks you to headline a charity event. They suggest donating a week's wage (${money(p.wage)}).`, choices:[
+    { label:"Donate & attend", sub:"−1 week's wage, +2 Rep, +7 Morale", apply(p){ p.money = Math.max(0, p.money - p.wage); rep(2); mor(7); return ["Your charity appearance makes the local news. Hero stuff.", "gold"]; } },
+    { label:"Politely decline", sub:"−2 Morale", apply(){ mor(-2); return ["Skipped the charity event this time."]; } },
+  ]},
+  { id:"callup", w:9, cd:10, cond:p=>p.reputation>=45, title:"🌍 International Call-Up!", text:p=>`${p.nation} have called ${p.name} up for a friendly this week!`, choices:[
+    { label:"Report for national duty", sub:"+3 Rep, +10 Morale, −15 Energy", apply(p){ rep(3); mor(10); nrg(-15); if (p.pos !== "GK" && p.pos !== "DEF" && Math.random() < 0.5) { rep(1); return [`⚽ Scored on international duty for ${p.nation}! The whole country knows your name.`, "gold"]; } return [`Won a cap for ${p.nation} in a friendly. Unforgettable.`, "gold"]; } },
+  ]},
+  { id:"boots", w:4, cd:18, title:"🧪 Prototype Boots", text:()=>"A kit engineer offers you experimental boots, custom-tuned to your game.", choices:[
+    { label:"Speed soles", sub:"+1 Pace", apply(p){ p.attrs.pac = clamp(p.attrs.pac + 1, 1, 99); return ["The new speed soles feel amazing — Pace up!", "good"]; } },
+    { label:"Precision strike plate", sub:"+1 Shooting", apply(p){ p.attrs.sho = clamp(p.attrs.sho + 1, 1, 99); return ["The precision plate is dialled in — Shooting up!", "good"]; } },
+  ]},
+  { id:"rumor", w:6, cd:9, cond:p=>p.reputation>=30, title:"📰 Transfer Rumours", text:p=>`The back pages link ${p.name} with a big-money move. Reporters swarm training.`, choices:[
+    { label:"Embrace the hype", sub:"+2 Rep, risk of losing focus", apply(){ rep(2); if (Math.random() < 0.35) { frm(-7); return ["The transfer noise is getting in your head a little.", "bad"]; } return ["You feed the rumours with a wink to the cameras.", "gold"]; } },
+    { label:"\"I'm focused on my club\"", sub:"+5 Morale", apply(){ mor(5); return ["You shut down the transfer talk like a pro."]; } },
+  ]},
+  { id:"hairdryer", w:7, cd:8, cond:p=>p.form<38, title:"🌪️ The Hairdryer Treatment", text:()=>"The manager tears into you in front of the whole squad: \"I need MORE from you!\"", choices:[
+    { label:"Prove him wrong", sub:"+12 Form, −4 Morale", apply(){ frm(12); mor(-4); return ["Fired up after the manager's rant — training like a beast.", "good"]; } },
+    { label:"Sulk about it", sub:"−8 Morale", apply(){ mor(-8); return ["The manager's words sting. Confidence wobbling.", "bad"]; } },
+  ]},
+  { id:"viral", w:5, cd:10, cond:p=>p.form>=75, title:"📱 Going Viral", text:p=>`A clip of ${p.name}'s recent skills hits 2 million views overnight.`, choices:[
+    { label:"Repost it 😎", sub:"+2 Rep, +5 Morale", apply(){ rep(2); mor(5); return ["Your skills compilation is everywhere. New followers by the minute.", "gold"]; } },
+  ]},
+];
+
+function rollEvent() {
+  if (Math.random() > 0.35) return null;
+  const pool = EVENTS.filter(e => (!e.cond || e.cond(G.player)) && (G.eventCooldowns[e.id] || 0) <= G.weekCount);
+  if (!pool.length) return null;
+  const ev = pool[weightedPick(pool.map(e => e.w))];
+  G.eventCooldowns[ev.id] = G.weekCount + (ev.cd || 6);
+  return ev;
+}
+
+function showEventModal(ev, next) {
+  const T = v => typeof v === "function" ? v(G.player) : (v || "");
+  showModal(`<h2>${ev.title}</h2><p style="margin:12px 0;line-height:1.6">${T(ev.text)}</p>` +
+    ev.choices.map((c, i) => `<button class="event-choice" data-ch="${i}"><b>${T(c.label)}</b>${c.sub ? `<small>${T(c.sub)}</small>` : ""}</button>`).join(""));
+  document.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => {
+    const out = ev.choices[+b.dataset.ch].apply(G.player);
+    if (out) addNews(out[0], out[1] || "");
+    closeModal(); render(); saveGame();
+    if (next) next();
+  });
+}
+
+// ============================== MATCH SIM ==============================
+function poissonish(exp) {
+  // cheap goal-count generator around expectation
+  let g = 0;
+  for (let i = 0; i < 6; i++) if (Math.random() < exp / 6) g++;
+  return g;
+}
+
+let MD = null; // pending matchday context (opponent, minutes) between mini-game and match resolution
+
+function startMatchday() {
+  if (!nextOpponent()) return;
+  G.weekCount = (G.weekCount || 0) + 1;
+  const ev = rollEvent();
+  if (ev) { showEventModal(ev, beginMatch); return; }
+  beginMatch();
+}
+
+function beginMatch() {
+  const p = G.player;
+  const me = myClubObj();
+  const opp = nextOpponent();
+  if (!opp) { render(); saveGame(); return; }
+
+  // --- squad selection ---
+  const ovr = overall(p);
+  const gap = ovr + p.form * 0.08 - me.strength; // form helps selection
+  let minutes;
+  if (gap >= -4) minutes = 90;
+  else if (gap >= -10) minutes = Math.random() < 0.75 ? 90 : irnd(20, 45);
+  else minutes = Math.random() < 0.35 ? irnd(10, 30) : 0;
+  if (p.energy < 25 && minutes === 90) minutes = irnd(45, 70); // knackered players get subbed
+
+  MD = { me, opp, minutes };
+  if (minutes >= 45 && Math.random() < 0.34) { runBigMoment(); return; }
+  finishMatch(null);
+}
+
+// ---------- big-moment mini-games ----------
+function runBigMoment() {
+  const pos = G.player.pos;
+  if (pos === "GK") return gkPenaltyMoment();
+  if (pos === "DEF") return Math.random() < 0.8 ? tackleMoment() : penaltyMoment();
+  const pool = pos === "MID"
+    ? [freekickMoment, penaltyMoment, breakawayMoment, tackleMoment]
+    : [penaltyMoment, freekickMoment, breakawayMoment, breakawayMoment];
+  pick(pool)();
+}
+
+function momentResultScreen(headline, detail, res) {
+  showModal(`<div class="mg-wrap"><h2>${headline}</h2><p class="fade-muted" style="margin:12px 0">${detail}</p>
+    <button class="btn" id="mg-continue">Back to the match →</button></div>`);
+  $("mg-continue").onclick = () => finishMatch(res);
+}
+
+const PEN_ZONES = [
+  { nm:"↖ Top Left", miss:.30, save:.40 }, { nm:"⬆ Top Centre", miss:.24, save:.34 }, { nm:"↗ Top Right", miss:.30, save:.40 },
+  { nm:"↙ Bottom Left", miss:.08, save:.60 }, { nm:"🥄 Panenka", miss:.10, save:.85, panenka:true }, { nm:"↘ Bottom Right", miss:.08, save:.60 },
+];
+function penaltyMoment() {
+  const p = G.player;
+  showModal(`<div class="mg-wrap"><h2>⚽ PENALTY to ${G.clubName}!</h2>
+    <p class="fade-muted" style="margin:10px 0">${p.name} steps up... pick your spot. Corners score more but risk missing; the Panenka is pure glory or pure shame.</p>
+    <div class="goal-mouth">${PEN_ZONES.map((z, i) => `<div class="goal-zone" data-pen="${i}">${z.nm}</div>`).join("")}</div></div>`);
+  document.querySelectorAll("[data-pen]").forEach(el => el.onclick = () => {
+    const zi = +el.dataset.pen, z = PEN_ZONES[zi];
+    const keeper = weightedPick([1.4, .5, 1.4, 1.9, .6, 1.9]);
+    const min = irnd(8, 88);
+    const missC = clamp(z.miss - p.attrs.sho * 0.0015, .02, .5);
+    if (Math.random() < missC) {
+      mor(-8);
+      momentResultScreen("❌ MISSED!", "You went for too much. The fans groan...",
+        { goals:0, concede:0, ratingDelta:-0.7, line:`❌ ${min}' — ${p.name} blazes the penalty ${z.panenka ? "straight into the keeper's arms" : "wide"}!` });
+    } else if (zi === keeper && Math.random() < z.save) {
+      mor(-6);
+      momentResultScreen("🧤 SAVED!", "The keeper guessed right. Unlucky.",
+        { goals:0, concede:0, ratingDelta:-0.5, line:`🧤 ${min}' — penalty saved! The keeper read ${p.name}'s mind.` });
+    } else {
+      mor(z.panenka ? 7 : 4);
+      momentResultScreen(z.panenka ? "🥄 PANENKA! GOAL!" : "⚽ GOAL!",
+        z.panenka ? "Absolute disrespect. The crowd loses its mind!" : "Cool as you like from the spot.",
+        { goals:1, concede:0, ratingDelta:z.panenka ? 1.4 : 1.1, line:`⚽ ${min}' — GOAL! ${p.name} ${z.panenka ? "dinks an outrageous Panenka down the middle" : "buries the penalty, " + z.nm.replace(/^\S+ /, "").toLowerCase()}!` });
+    }
+  });
+}
+
+function freekickMoment() {
+  const p = G.player;
+  timingMiniGame({
+    title: "🎯 Free kick, dangerous range!",
+    desc: "Stop the marker in the green zone to find the top corner.",
+    btn: "🦵 STRIKE",
+    stat: p.attrs.sho,
+    onGrade(grade, min) {
+      if (grade === "perfect") {
+        mor(6);
+        momentResultScreen("🚀 TOP BINS!", "An unstoppable strike. Pure class.",
+          { goals:1, concede:0, ratingDelta:1.3, line:`🚀 ${min}' — ${p.name} whips the free kick into the top corner!` });
+      } else if (grade === "good") {
+        if (Math.random() < 0.35 + p.attrs.sho * 0.004) {
+          momentResultScreen("⚽ GOAL!", "Not the cleanest hit, but they all count!",
+            { goals:1, concede:0, ratingDelta:1.0, line:`⚽ ${min}' — ${p.name}'s free kick squeezes past the keeper!` });
+        } else {
+          momentResultScreen("🧤 Tipped over", "So close! Great save by the keeper.",
+            { goals:0, concede:0, ratingDelta:0.2, line:`🧤 ${min}' — ${p.name}'s free kick is tipped over the bar.` });
+        }
+      } else {
+        mor(-3);
+        momentResultScreen("🎈 Row Z", "You leaned back. It's still rising...",
+          { goals:0, concede:0, ratingDelta:-0.3, line:`🎈 ${min}' — ${p.name} sends the free kick into row Z.` });
+      }
+    }
+  });
+}
+
+function tackleMoment() {
+  const p = G.player;
+  timingMiniGame({
+    title: "🚨 Striker through on goal!",
+    desc: "You're the last man. Time the sliding tackle perfectly!",
+    btn: "🛡️ SLIDE",
+    stat: p.attrs.def,
+    onGrade(grade, min) {
+      if (grade === "perfect") {
+        mor(5);
+        momentResultScreen("🛡️ WHAT A TACKLE!", "Clean as a whistle. The crowd roars.",
+          { goals:0, concede:0, ratingDelta:1.0, line:`🛡️ ${min}' — ${p.name} wins it with a perfectly timed last-man tackle!` });
+      } else if (grade === "good") {
+        momentResultScreen("💨 Corner conceded", "Scrappy, but the danger is gone.",
+          { goals:0, concede:0, ratingDelta:0.3, line:`💨 ${min}' — ${p.name} does just enough, ball out for a corner.` });
+      } else {
+        mor(-6);
+        momentResultScreen("💔 BEATEN!", "You slid past him. Goal conceded.",
+          { goals:0, concede:1, ratingDelta:-0.9, line:`💔 ${min}' — ${p.name} mistimes the tackle and the striker scores.` });
+      }
+    }
+  });
+}
+
+function gkPenaltyMoment() {
+  const p = G.player;
+  showModal(`<div class="mg-wrap"><h2>🧤 PENALTY against ${G.clubName}!</h2>
+    <p class="fade-muted" style="margin:10px 0">Their striker steps up. Pick your dive, ${p.name}.</p>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn secondary" data-dive="0">↖ Dive Left</button>
+      <button class="btn secondary" data-dive="1">🧍 Stand Tall</button>
+      <button class="btn secondary" data-dive="2">↗ Dive Right</button>
+    </div></div>`);
+  document.querySelectorAll("[data-dive]").forEach(el => el.onclick = () => {
+    const shot = weightedPick([2, 1, 2]);
+    const min = irnd(8, 88);
+    if (+el.dataset.dive === shot && Math.random() < 0.45 + p.attrs.def * 0.004) {
+      mor(8);
+      momentResultScreen("🧤 SAVED!!", "You're a wall! The stadium erupts.",
+        { goals:0, concede:0, ratingDelta:1.4, line:`🧤 ${min}' — PENALTY SAVED! ${p.name} guesses right and parries it away!` });
+    } else {
+      momentResultScreen("⚽ Beaten", +el.dataset.dive === shot ? "You guessed right but it was too well placed." : "Sent the wrong way. Nothing you could do.",
+        { goals:0, concede:1, ratingDelta:-0.3, line:`⚽ ${min}' — penalty converted past ${p.name}.` });
+    }
+  });
+}
+
+function breakawayMoment() {
+  const p = G.player;
+  const opts = [
+    { nm:"🎯 Slot it near post", sub:"Safe finish (Shooting)", pr: 0.40 + p.attrs.sho * 0.004, rating: 1.0, style:"a clinical near-post finish" },
+    { nm:"🥄 Chip the keeper", sub:"High risk, all style (Dribbling)", pr: 0.20 + p.attrs.dri * 0.005, rating: 1.4, style:"an outrageous chip", flair:true },
+    { nm:"💨 Round the keeper", sub:"Balanced (Pace + Dribbling)", pr: 0.30 + (p.attrs.pac + p.attrs.dri) * 0.0025, rating: 1.15, style:"rounding the keeper coolly" },
+  ];
+  showModal(`<div class="mg-wrap"><h2>💨 One-on-one with the keeper!</h2>
+    <p class="fade-muted" style="margin:10px 0">${p.name} is clean through... what's the finish?</p>
+    ${opts.map((o, i) => `<button class="event-choice" data-bw="${i}"><b>${o.nm}</b><small>${o.sub}</small></button>`).join("")}</div>`);
+  document.querySelectorAll("[data-bw]").forEach(el => el.onclick = () => {
+    const o = opts[+el.dataset.bw];
+    const min = irnd(5, 88);
+    if (Math.random() < o.pr) {
+      mor(o.flair ? 7 : 4);
+      momentResultScreen(o.flair ? "🥄 FILTHY! GOAL!" : "⚽ GOAL!", o.flair ? "That's going viral tonight." : "Ice in the veins.",
+        { goals:1, concede:0, ratingDelta:o.rating, line:`⚽ ${min}' — GOAL! ${p.name} finishes the breakaway with ${o.style}!` });
+    } else {
+      mor(-4);
+      momentResultScreen("😤 Chance gone!", o.flair ? "The chip floats gently into the keeper's arms. Embarrassing." : "The keeper stands tall and wins the duel.",
+        { goals:0, concede:0, ratingDelta:-0.4, line:`😤 ${min}' — ${p.name} fluffs the one-on-one chance.` });
+    }
+  });
+}
+
+// ---------- match resolution ----------
+function finishMatch(moment) {
+  const p = G.player;
+  const { me, opp, minutes } = MD;
+  MD = null;
+  const ovr = overall(p);
+  const teamStr = me.strength;
+
+  // --- team result ---
+  const diff = (teamStr + (minutes > 0 ? (ovr - teamStr) * 0.25 : 0)) - opp.strength;
+  const expMe = clamp(1.35 + diff * 0.07, 0.15, 4.2);
+  const expOpp = clamp(1.35 - diff * 0.07, 0.15, 4.2);
+  let gMe = poissonish(expMe), gOpp = poissonish(expOpp);
+
+  // --- player contributions ---
+  const events = [];
+  let goals = 0, assists = 0, saves = 0;
+  const eff = (ovr / 100) * (0.55 + 0.45 * p.energy / 100) * (0.75 + 0.5 * p.form / 100) * (0.8 + 0.4 * p.morale / 100) * (minutes / 90);
+  if (minutes > 0) {
+    const gProb = { GK:0, DEF:0.06, MID:0.22, FWD:0.55 }[p.pos] * eff * 1.9;
+    const aProb = { GK:0.01, DEF:0.10, MID:0.42, FWD:0.28 }[p.pos] * eff * 1.9;
+    for (let i = 0; i < gMe; i++) {
+      if (Math.random() < gProb) { goals++; events.push(`⚽ ${irnd(2,90)}' — GOAL! ${p.name} scores!`); }
+      else if (Math.random() < aProb) { assists++; events.push(`🅰️ ${irnd(2,90)}' — Assist by ${p.name}.`); }
+    }
+    if (p.pos === "GK") {
+      saves = irnd(1, 3) + Math.round(eff * 5);
+      const stopped = Math.min(gOpp, Math.random() < eff ? irnd(0, 2) : 0);
+      gOpp -= stopped;
+      if (stopped > 0) events.push(`🧤 ${p.name} makes ${stopped} incredible save${stopped>1?"s":""}!`);
+    }
+  }
+  // --- fold in the big-moment mini-game result ---
+  const simGoals = goals;
+  let momentDelta = 0;
+  if (moment) {
+    goals += moment.goals;
+    gMe += moment.goals;
+    gOpp += moment.concede;
+    momentDelta = moment.ratingDelta;
+    events.push(moment.line);
+  }
+  events.sort();
+
+  // --- rating ---
+  let rating = 0;
+  if (minutes > 0) {
+    rating = 5.6 + (ovr - opp.strength) * 0.03 + rnd(-0.9, 0.9);
+    rating += simGoals * 1.1 + assists * 0.7 + momentDelta;
+    if (p.pos === "GK" || p.pos === "DEF") rating += gOpp === 0 ? 1.0 : -0.15 * gOpp;
+    if (p.pos === "GK") rating += saves * 0.06;
+    rating *= minutes / 90 > 0.6 ? 1 : 0.92;
+    rating = clamp(rating, 3, 10);
+  }
+
+  // --- apply result to table ---
+  applyResult(me, opp, gMe, gOpp);
+  simulateOtherFixtures(me, opp);
+
+  // --- update player ---
+  const motm = rating >= 8.6 && minutes >= 60;
+  if (minutes > 0) {
+    p.seasonStats.apps++; p.seasonStats.goals += goals; p.seasonStats.assists += assists;
+    p.seasonStats.ratingsSum += rating;
+    if ((p.pos === "GK" || p.pos === "DEF") && gOpp === 0) p.seasonStats.cleanSheets++;
+    if (motm) p.seasonStats.motm++;
+    p.energy = clamp(p.energy - (minutes / 90) * 26 - 4, 0, 100);
+    p.form = clamp(p.form + (rating - 6.4) * 7, 0, 100);
+    p.reputation = clamp(p.reputation + (rating - 6.8) * 0.25 + goals * 0.35 + (motm ? 0.6 : 0) + (6 - G.tier) * 0.02, 0, 100);
+    p.morale = clamp(p.morale + (rating - 6.5) * 2 + (gMe > gOpp ? 2 : gMe < gOpp ? -2 : 0) + (60 - p.morale) * 0.05, 0, 100);
+  } else {
+    p.energy = clamp(p.energy + 12, 0, 100);
+    p.form = clamp(p.form - 4, 0, 100);
+    p.morale = clamp(p.morale - 3, 0, 100);
+    events.push(`🪑 Left on the bench for the full match.`);
+  }
+  p.money += p.wage;
+  if (goals >= 2) p.money += 400 * G.season; // brace bonus
+
+  // NPC top scorer race
+  G.topScorerNPC.goals += Math.random() < 0.62 ? irnd(0, 2) : 0;
+
+  // injury chance when exhausted
+  if (minutes > 0 && p.energy < 15 && Math.random() < 0.28) {
+    const out = irnd(1, 3);
+    p.form = clamp(p.form - 20, 0, 100);
+    p.energy = clamp(p.energy + 25 * out, 0, 100);
+    for (let i = 0; i < out; i++) skipRound();
+    addNews(`🚑 Injured while exhausted! Out for ${out} match${out>1?"es":""}. Manage your energy!`, "bad");
+    events.push(`🚑 ${p.name} limps off — injured (${out} match${out>1?"es":""} out).`);
+  }
+
+  // news
+  const res = gMe > gOpp ? "W" : gMe === gOpp ? "D" : "L";
+  addNews(`${me.name} ${gMe}–${gOpp} ${opp.name} — ${minutes > 0 ? `${p.name}: ${rating.toFixed(1)} rating` + (goals ? `, ${goals}⚽` : "") + (assists ? `, ${assists}🅰️` : "") : "did not play"}${motm ? " · MOTM ⭐" : ""}`,
+    motm ? "gold" : res === "W" ? "good" : res === "L" ? "bad" : "");
+
+  G.week++;
+  G.trainedThisWeek = false;
+  G.lastTraining = null;
+
+  showMatchModal(me, opp, gMe, gOpp, events, minutes, rating, motm);
+  saveGame();
+}
+
+function nextOpponent() {
+  // rotate through other clubs; round r plays club at deterministic index
+  const others = G.clubs.filter(c => c.name !== G.clubName);
+  const r = roundsPlayed();
+  if (r >= G.totalRounds) return null;
+  return others[r % others.length];
+}
+function roundsPlayed() { const me = myClubObj(); return me.w + me.d + me.l; }
+
+function applyResult(a, b, ga, gb) {
+  a.gf += ga; a.ga += gb; b.gf += gb; b.ga += ga;
+  if (ga > gb) { a.w++; a.pts += 3; b.l++; }
+  else if (ga < gb) { b.w++; b.pts += 3; a.l++; }
+  else { a.d++; b.d++; a.pts++; b.pts++; }
+}
+
+function simulateOtherFixtures(exceptA, exceptB) {
+  const rest = G.clubs.filter(c => c !== exceptA && c !== exceptB);
+  // shuffle & pair
+  for (let i = rest.length - 1; i > 0; i--) { const j = irnd(0, i); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  for (let i = 0; i + 1 < rest.length; i += 2) {
+    const A = rest[i], B = rest[i+1];
+    const d = A.strength - B.strength;
+    const ga = poissonish(clamp(1.35 + d * 0.07, 0.15, 4)), gb = poissonish(clamp(1.35 - d * 0.07, 0.15, 4));
+    applyResult(A, B, ga, gb);
+  }
+}
+
+function skipRound() { // used for injuries: team plays without you
+  const me = myClubObj();
+  const opp = nextOpponent();
+  if (!opp) return;
+  const d = me.strength - opp.strength;
+  applyResult(me, opp, poissonish(clamp(1.35 + d*0.07,.15,4)), poissonish(clamp(1.35 - d*0.07,.15,4)));
+  simulateOtherFixtures(me, opp);
+  G.topScorerNPC.goals += Math.random() < 0.62 ? irnd(0, 2) : 0;
+  G.week++;
+}
+
+// ============================== SEASON END ==============================
+function sortedTable() {
+  return [...G.clubs].sort((a,b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
+}
+
+function endSeason() {
+  const p = G.player;
+  const table = sortedTable();
+  const myPos = table.findIndex(c => c.name === G.clubName) + 1;
+  const s = p.seasonStats;
+  const avg = s.apps ? s.ratingsSum / s.apps : 0;
+
+  // accumulate career
+  p.careerStats.apps += s.apps; p.careerStats.goals += s.goals; p.careerStats.assists += s.assists;
+  p.careerStats.cleanSheets += s.cleanSheets; p.careerStats.motm += s.motm; p.careerStats.ratingsSum += s.ratingsSum;
+  p.careerStats.seasons++;
+  p.history.push({ season: G.season, year: G.year, club: G.clubName, tier: G.tier, age: p.age,
+    apps: s.apps, goals: s.goals, assists: s.assists, avg: avg, pos: myPos });
+
+  const headlines = [];
+  // trophies & awards
+  if (myPos === 1) {
+    p.trophies.push(`🏆 ${leagueInfo().name} Champion (S${G.season})`);
+    p.reputation = clamp(p.reputation + 6, 0, 100);
+    p.money += 2000 * (6 - G.tier) * (6 - G.tier);
+    headlines.push(`🏆 CHAMPIONS! ${G.clubName} win the ${leagueInfo().name}!`);
+  }
+  if (s.goals > G.topScorerNPC.goals && s.goals >= 10) {
+    p.trophies.push(`👟 Golden Boot — ${s.goals} goals (S${G.season})`);
+    p.reputation = clamp(p.reputation + 4, 0, 100);
+    headlines.push(`👟 Golden Boot! ${s.goals} goals beats ${G.topScorerNPC.name}'s ${G.topScorerNPC.goals}.`);
+  }
+  if (avg >= 7.6 && s.apps >= G.totalRounds * 0.6) {
+    p.trophies.push(`⭐ Team of the Season (S${G.season})`);
+    p.reputation = clamp(p.reputation + 3, 0, 100);
+    headlines.push(`⭐ Named in the Team of the Season with a ${avg.toFixed(2)} average.`);
+  }
+  if (G.tier === 1 && avg >= 8.0 && (s.goals + s.assists >= 25 || (p.pos !== "FWD" && avg >= 8.2))) {
+    p.trophies.push(`🌟 World Player of the Year (S${G.season})`);
+    p.reputation = 100;
+    headlines.push(`🌟 ${p.name} is crowned WORLD PLAYER OF THE YEAR!`);
+  }
+
+  // aging & decline
+  p.age++;
+  if (p.age >= 30) {
+    const decay = (p.age - 28) * rnd(0.5, 1.1);
+    p.attrs.pac = clamp(p.attrs.pac - decay, 1, 99);
+    p.attrs.phy = clamp(p.attrs.phy - decay * 0.8, 1, 99);
+    if (p.age >= 33) { p.attrs.dri = clamp(p.attrs.dri - decay * 0.5, 1, 99); p.attrs.sho = clamp(p.attrs.sho - decay * 0.3, 1, 99); }
+    headlines.push(`📉 Age ${p.age}: the legs slow down a little...`);
+  }
+
+  // transfer offers
+  const offers = generateOffers(myPos, avg);
+
+  // forced retirement
+  if (p.age >= 40) { showSeasonModal(headlines, myPos, avg, []); setTimeout(() => {}, 0); G.pendingRetire = true; }
+
+  G.pendingOffers = offers;
+  showSeasonModal(headlines, myPos, avg, offers);
+}
+
+function generateOffers(myPos, avg) {
+  const p = G.player;
+  const ovr = overall(p);
+  const offers = [];
+  // which tiers would want you?
+  for (const L of LEAGUES) {
+    if (L.tier === G.tier) continue;
+    const targetStr = (L.strength[0] + L.strength[1]) / 2;
+    const appeal = ovr + p.reputation * 0.25 - targetStr;
+    let chance = clamp(0.5 + appeal * 0.06, 0, 0.9);
+    if (L.tier > G.tier) chance = ovr < targetStr - 5 ? 0.3 : 0.05; // lower league fallback
+    if (p.age >= 33 && L.tier < G.tier) chance *= 0.4;
+    if (Math.random() < chance && offers.length < 3) {
+      const clubName = pick(CLUB_NAMES[L.tier].filter(n => n !== G.clubName));
+      const wage = Math.round((200 + ovr * 14) * L.wageMult / 10) * 10;
+      offers.push({ tier: L.tier, league: L.name, club: clubName, wage });
+    }
+  }
+  // current club renewal (always available unless you were terrible)
+  const renewWage = Math.round(p.wage * (avg >= 7 ? 1.35 : avg >= 6 ? 1.1 : 0.95) / 10) * 10;
+  offers.unshift({ tier: G.tier, league: leagueInfo().name, club: G.clubName, wage: renewWage, renew: true });
+  return offers.sort((a,b) => a.tier - b.tier);
+}
+
+function acceptOffer(idx) {
+  const p = G.player;
+  const o = G.pendingOffers[idx];
+  const moved = !o.renew;
+  if (moved) {
+    addNews(`✈️ TRANSFER! ${p.name} joins ${o.club} (${o.league}) on ${money(o.wage)}/week.`, "gold");
+    G.tier = o.tier;
+    p.reputation = clamp(p.reputation + (G.tier <= 2 ? 3 : 1), 0, 100);
+  } else {
+    addNews(`🖊️ Contract renewed at ${o.club}: ${money(o.wage)}/week.`, "good");
+  }
+  p.wage = o.wage;
+  startNewSeason(o.club, o.tier);
+}
+
+function startNewSeason(clubName, tier) {
+  const p = G.player;
+  G.tier = tier;
+  G.clubs = genLeague(tier);
+  // make sure our club is in the league list
+  if (!G.clubs.some(c => c.name === clubName)) {
+    G.clubs[0] = { name: clubName, strength: Math.round((LEAGUES.find(l=>l.tier===tier).strength[0] + LEAGUES.find(l=>l.tier===tier).strength[1]) / 2), pts:0,w:0,d:0,l:0,gf:0,ga:0 };
+  }
+  G.clubName = clubName;
+  G.totalRounds = (G.clubs.length - 1) * 2;
+  G.season++; G.year++; G.week = 1;
+  p.seasonStats = freshSeasonStats();
+  p.energy = 100; p.form = 50; p.morale = 65;
+  G.trainedThisWeek = false; G.lastTraining = null;
+  G.topScorerNPC = { name: npcName(), goals: 0 };
+  G.pendingOffers = null;
+  addNews(`— Season ${G.season} (${G.year}) kicks off with ${clubName} in the ${leagueInfo().name}. —`);
+  closeModal();
+  if (G.pendingRetire || p.age >= 40) { retire(true); return; }
+  render();
+  saveGame();
+}
+
+// ============================== RETIREMENT ==============================
+function legacyRank(p) {
+  const c = p.careerStats;
+  const avg = c.apps ? c.ratingsSum / c.apps : 0;
+  let score = c.goals * 1.2 + c.assists * 0.9 + c.cleanSheets * 1.4 + c.motm * 2 + p.trophies.length * 30 + avg * 12 + p.reputation * 1.6;
+  if (score >= 700) return ["🐐 THE GREATEST OF ALL TIME", "Statues will be built. Children will wear your name."];
+  if (score >= 480) return ["🌟 World-Class Legend", "One of the finest players of your generation."];
+  if (score >= 300) return ["⭐ International Star", "A household name, feared by defenders everywhere."];
+  if (score >= 170) return ["✨ Solid Professional", "A respected career any kid would dream of."];
+  if (score >= 80)  return ["⚽ Journeyman", "You made a living doing what you love."];
+  return ["🥾 Sunday-League Hero", "Hey, at least the local pub named a sandwich after you."];
+}
+
+function retire(forced) {
+  const p = G.player;
+  G.retired = true;
+  const [title, sub] = legacyRank(p);
+  document.getElementById("game-screen").classList.add("hidden");
+  document.getElementById("setup-screen").classList.add("hidden");
+  document.getElementById("retire-screen").classList.remove("hidden");
+  document.getElementById("legacy-title").textContent = title;
+  document.getElementById("legacy-sub").textContent =
+    `${p.name} retires at ${p.age}${forced ? " (the body said no more)" : ""} after ${p.careerStats.seasons} season${p.careerStats.seasons===1?"":"s"}. ${sub}`;
+  const c = p.careerStats;
+  const avg = c.apps ? (c.ratingsSum / c.apps).toFixed(2) : "—";
+  document.getElementById("final-stat-boxes").innerHTML = statBoxes([
+    [c.apps, "Appearances"], [c.goals, "Goals"], [c.assists, "Assists"],
+    [c.motm, "MOTM Awards"], [c.cleanSheets, "Clean Sheets"], [avg, "Avg Rating"],
+    [money(p.money), "Fortune"], [Math.round(p.reputation), "Reputation"],
+  ]);
+  document.getElementById("final-trophies").innerHTML =
+    p.trophies.length ? p.trophies.map(t => `<span class="trophy">${t}</span>`).join("") : `<span class="fade-muted">No silverware — but plenty of stories.</span>`;
+  localStorage.removeItem(SAVE_KEY);
+  closeModal();
+}
+
+// ============================== UI RENDER ==============================
+const $ = id => document.getElementById(id);
+
+function statBoxes(pairs) {
+  return pairs.map(([v, l]) => `<div class="stat-box"><b>${v}</b><span>${l}</span></div>`).join("");
+}
+
+function render() {
+  if (!G || G.retired) return;
+  const p = G.player;
+  const ovr = overall(p);
+  // sidebar
+  $("pc-name").textContent = p.name;
+  $("pc-sub").textContent = `${POSITIONS[p.pos]} · ${p.nation} · Age ${p.age}`;
+  $("pc-ovr").textContent = ovr;
+  $("pc-attrs").innerHTML = Object.keys(ATTR_NAMES).map(k => {
+    const v = Math.round(p.attrs[k]);
+    return `<div class="attr-row"><span class="lbl">${ATTR_NAMES[k]}</span><div class="bar"><i style="width:${v}%;background:${v>=80?"var(--gold)":v>=65?"var(--green-bright)":"#4a6"}"></i></div><b>${v}</b></div>`;
+  }).join("");
+  $("bar-energy").style.width = p.energy + "%";
+  $("val-energy").textContent = Math.round(p.energy);
+  $("bar-form").style.width = p.form + "%";
+  $("val-form").textContent = Math.round(p.form);
+  $("bar-morale").style.width = p.morale + "%";
+  $("val-morale").textContent = Math.round(p.morale);
+  $("pc-wage").textContent = money(p.wage);
+  $("pc-money").textContent = money(p.money);
+  $("pc-rep").textContent = Math.round(p.reputation) + " / 100";
+
+  // topbar
+  $("tb-club").childNodes[0].textContent = G.clubName;
+  $("tb-league").textContent = leagueInfo().name + " (Tier " + G.tier + ")";
+  $("tb-season").textContent = `Season ${G.season} · ${G.year}`;
+  const r = roundsPlayed();
+  $("tb-week").textContent = r < G.totalRounds ? `Matchday ${r + 1} of ${G.totalRounds}` : "Season complete";
+
+  // actions
+  $("action-grid").innerHTML = TRAININGS.map(t =>
+    `<div class="action-card ${G.lastTraining === t.id ? "done" : ""}" data-train="${t.id}">
+      <div class="ico">${t.ico}</div><div class="nm">${t.nm}</div><div class="fx">${t.fx}${t.cost ? " · −" + t.cost + " NRG" : ""}</div>
+    </div>`).join("");
+  $("act-hint").textContent = G.trainedThisWeek ? "Activity done — time for the match!" : "Pick one activity, then play your match";
+  document.querySelectorAll("[data-train]").forEach(el => {
+    el.onclick = () => doTraining(TRAININGS.find(t => t.id === el.dataset.train));
+    if (G.trainedThisWeek && G.lastTraining !== el.dataset.train) el.style.opacity = .4;
+  });
+
+  // next match
+  const opp = nextOpponent();
+  const seasonOver = !opp;
+  const me = myClubObj();
+  if (opp) {
+    const fav = me.strength + (overall(p) - me.strength) * .25 > opp.strength;
+    $("next-match-info").innerHTML = `<b>${G.clubName}</b> <span class="fade-muted">(str ${me.strength})</span> vs <b>${opp.name}</b> <span class="fade-muted">(str ${opp.strength})</span> ${fav ? "— you're favourites." : "— tough one."}`;
+  } else {
+    $("next-match-info").innerHTML = `<span class="fade-muted">The season is over. Time to talk contracts...</span>`;
+  }
+  $("btn-play").classList.toggle("hidden", seasonOver);
+  $("btn-endseason").classList.toggle("hidden", !seasonOver);
+
+  // news
+  $("news-feed").innerHTML = G.news.map(n =>
+    `<div class="news-item ${n.kind}"><span class="wk">${n.week}</span>${n.text}</div>`).join("") || `<span class="fade-muted">No news yet.</span>`;
+
+  // table
+  $("table-title").textContent = leagueInfo().name;
+  $("league-table-body").innerHTML = sortedTable().map((c, i) =>
+    `<tr class="${c.name === G.clubName ? "me" : ""}"><td>${i+1}</td><td>${c.name}</td><td class="num">${c.w+c.d+c.l}</td><td class="num">${c.w}</td><td class="num">${c.d}</td><td class="num">${c.l}</td><td class="num">${c.gf - c.ga}</td><td class="num">${c.pts}</td></tr>`).join("");
+
+  // stats
+  const s = p.seasonStats;
+  const avg = s.apps ? (s.ratingsSum / s.apps).toFixed(2) : "—";
+  $("season-stat-boxes").innerHTML = statBoxes([
+    [s.apps, "Apps"], [s.goals, "Goals"], [s.assists, "Assists"], [s.motm, "MOTM"],
+    [s.cleanSheets, "Clean Sheets"], [avg, "Avg Rating"], [G.topScorerNPC.goals, `Rival: ${G.topScorerNPC.name}`],
+  ]);
+  const c = p.careerStats;
+  const cavg = c.apps ? (c.ratingsSum / c.apps).toFixed(2) : "—";
+  $("career-stat-boxes").innerHTML = statBoxes([
+    [c.seasons, "Seasons"], [c.apps, "Apps"], [c.goals, "Goals"], [c.assists, "Assists"],
+    [c.motm, "MOTM"], [c.cleanSheets, "Clean Sheets"], [cavg, "Avg Rating"],
+  ]);
+  $("trophy-list").innerHTML = p.trophies.length
+    ? p.trophies.map(t => `<span class="trophy">${t}</span>`).join("")
+    : `<span class="fade-muted">Nothing yet. Go win something.</span>`;
+
+  // history
+  $("history-body").innerHTML = p.history.length ? p.history.map(h =>
+    `<tr><td>S${h.season} (${h.year})</td><td>${h.club}<span class="badge ${h.tier<=1?"t1":h.tier<=2?"t2":""}">T${h.tier}</span></td><td class="num">${h.age}</td><td class="num">${h.apps}</td><td class="num">${h.goals}</td><td class="num">${h.assists}</td><td class="num">${h.avg.toFixed(2)}</td><td class="num">${h.pos}</td></tr>`).join("")
+    : `<tr><td colspan="8" class="fade-muted">Your first season is underway.</td></tr>`;
+
+  // retire button availability
+  $("btn-retire-now").disabled = p.age < 28;
+  $("btn-retire-now").textContent = p.age < 28 ? `Retire (age 28+)` : "Retire Now";
+}
+
+// ============================== MODALS ==============================
+function showModal(html) { $("modal-content").innerHTML = html; $("overlay").classList.remove("hidden"); }
+function closeModal() { $("overlay").classList.add("hidden"); }
+function flashModal(title, body) {
+  showModal(`<h2>${title}</h2><div style="margin:14px 0">${body}</div><button class="btn" onclick="closeModal()">OK</button>`);
+}
+
+function showMatchModal(me, opp, gMe, gOpp, events, minutes, rating, motm) {
+  const cls = rating >= 7.5 ? "high" : rating >= 6 ? "mid" : "low";
+  showModal(`
+    <h2 style="text-align:center">Full Time</h2>
+    <div class="scoreline">
+      <div class="team">${me.name}</div>
+      <div class="score">${gMe} – ${gOpp}</div>
+      <div class="team">${opp.name}</div>
+    </div>
+    <div class="match-events">${events.length ? events.map(e => `<div class="ev">${e}</div>`).join("") : `<div class="ev fade-muted">A quiet afternoon — no highlights involving you.</div>`}</div>
+    <div style="text-align:center;margin-bottom:18px">
+      ${minutes > 0
+        ? `<div style="margin-bottom:8px" class="fade-muted">${minutes} minutes played ${motm ? "· ⭐ MAN OF THE MATCH" : ""}</div><span class="rating-badge ${cls}">${rating.toFixed(1)}</span>`
+        : `<span class="fade-muted">You didn't get off the bench. Train harder — raise that overall.</span>`}
+    </div>
+    <div style="text-align:center"><button class="btn" onclick="closeModal();render()">Continue</button></div>
+  `);
+}
+
+function showSeasonModal(headlines, myPos, avg, offers) {
+  const p = G.player;
+  const s = p.seasonStats;
+  const offerHtml = offers.map((o, i) => `
+    <div class="offer-card">
+      <div class="oc-club">${o.renew ? "🖊️ Stay at " : "✈️ "}${o.club}<span class="badge ${o.tier<=1?"t1":o.tier<=2?"t2":""}">Tier ${o.tier}</span></div>
+      <div class="oc-details">${o.league} · Wage: <b style="color:var(--green-bright)">${money(o.wage)}/week</b>${o.renew ? " (contract renewal)" : ""}</div>
+      <button class="btn" style="padding:8px 18px;font-size:13px" onclick="acceptOffer(${i})">${o.renew ? "Renew" : "Sign"}</button>
+    </div>`).join("");
+  showModal(`
+    <h2>Season ${G.season} Review — ${G.year}</h2>
+    <div style="margin:12px 0;font-size:14px;line-height:1.6">
+      <div>Final position: <b>${myPos}${["st","nd","rd"][myPos-1] || "th"}</b> in the ${leagueInfo().name}</div>
+      <div>Your season: <b>${s.apps}</b> apps · <b>${s.goals}</b> goals · <b>${s.assists}</b> assists · <b>${avg ? avg.toFixed(2) : "—"}</b> avg rating</div>
+    </div>
+    ${headlines.length ? `<div style="margin:12px 0">${headlines.map(h => `<div class="news-item gold">${h}</div>`).join("")}</div>` : ""}
+    <h3 style="margin:18px 0 10px">Contract Offers</h3>
+    ${offerHtml}
+    ${p.age >= 28 ? `<div style="text-align:center;margin-top:14px"><button class="btn danger" onclick="retire(false)">…or hang up the boots 🥾</button></div>` : ""}
+  `);
+}
+
+// ============================== SAVE / LOAD ==============================
+function saveGame() {
+  if (G && !G.retired) localStorage.setItem(SAVE_KEY, JSON.stringify(G));
+}
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    G = JSON.parse(raw);
+    // migrate saves from before the events/morale update
+    if (G.player.morale === undefined) G.player.morale = 70;
+    if (!G.eventCooldowns) G.eventCooldowns = {};
+    if (!G.weekCount) G.weekCount = 0;
+    return true;
+  } catch { return false; }
+}
+
+// ============================== WIRING ==============================
+let selectedPos = "FWD";
+document.querySelectorAll(".pos-btn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".pos-btn").forEach(x => x.classList.remove("selected"));
+  b.classList.add("selected");
+  selectedPos = b.dataset.pos;
+});
+
+$("btn-start").onclick = () => {
+  const name = $("inp-name").value.trim() || "Alex Doe";
+  newGame(name, $("inp-nation").value, selectedPos);
+  $("setup-screen").classList.add("hidden");
+  $("game-screen").classList.remove("hidden");
+  render();
+  saveGame();
+};
+
+$("btn-continue").onclick = () => {
+  if (loadGame()) {
+    $("setup-screen").classList.add("hidden");
+    $("game-screen").classList.remove("hidden");
+    render();
+  }
+};
+
+$("btn-play").onclick = () => {
+  if (nextOpponent()) startMatchday();
+};
+$("btn-endseason").onclick = endSeason;
+
+document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".tab-page").forEach(x => x.classList.add("hidden"));
+  b.classList.add("active");
+  $(b.dataset.tab).classList.remove("hidden");
+});
+
+$("btn-save").onclick = () => { saveGame(); flashModal("Saved 💾", "<p>Your career is safe in this browser.</p>"); };
+$("btn-retire-now").onclick = () => {
+  showModal(`<h2>Retire now?</h2><p style="margin:14px 0">This ends ${G.player.name}'s career permanently.</p>
+    <div class="btn-row"><button class="btn danger" onclick="retire(false)">Yes, retire</button>
+    <button class="btn secondary" onclick="closeModal()">Keep playing</button></div>`);
+};
+$("btn-newgame").onclick = () => {
+  showModal(`<h2>Delete career?</h2><p style="margin:14px 0">Your save will be erased forever.</p>
+    <div class="btn-row"><button class="btn danger" onclick="localStorage.removeItem('${SAVE_KEY}');location.reload()">Delete it</button>
+    <button class="btn secondary" onclick="closeModal()">Cancel</button></div>`);
+};
+$("btn-restart").onclick = () => location.reload();
+
+// boot
+if (localStorage.getItem(SAVE_KEY)) $("continue-row").classList.remove("hidden");
+</script>
+</body>
+</html>
