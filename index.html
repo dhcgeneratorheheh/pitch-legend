@@ -199,6 +199,13 @@
   .shop-card .maxed { color: var(--gold); font-weight: 700; display: flex; align-items: center; }
   .shop-card .btn { padding: 9px 14px; font-size: 13.5px; }
 
+  /* Stock market */
+  .stock-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 7px; background: var(--panel2); flex-wrap: wrap; }
+  .stock-row .st-info { flex: 1; min-width: 190px; font-size: 14px; }
+  .stock-row .st-info small { display: block; color: var(--muted); margin-top: 3px; }
+  .stock-row .st-btns { display: flex; gap: 5px; }
+  .stock-row .st-btns .btn { padding: 6px 10px; font-size: 12px; }
+
   /* Transfer market */
   .tm-league { margin: 18px 0 8px; font-size: 14px; color: var(--gold); font-weight: 800; }
   .tm-league:first-child { margin-top: 0; }
@@ -291,11 +298,15 @@
         <div class="pos-btn" data-pos="MID">MID<small>Midfielder</small></div>
         <div class="pos-btn selected" data-pos="FWD">FWD<small>Forward</small></div>
       </div>
-      <label>Starting league</label>
-      <select id="inp-league"></select>
-      <small id="league-hint" style="display:block;margin-top:6px;color:var(--muted)"></small>
-      <label>Starting club</label>
+      <label>Starting stage</label>
+      <div class="pos-grid" id="stage-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="pos-btn" data-stage="ms">🏫 Middle<br>School<small>Age 13 · longest runway</small></div>
+        <div class="pos-btn selected" data-stage="hs">🎒 High<br>School<small>Age 15 · the classic</small></div>
+        <div class="pos-btn" data-stage="college">🎓 College<small>Age 18 · debt included</small></div>
+      </div>
+      <label>School team</label>
       <select id="inp-club"></select>
+      <small style="display:block;margin-top:6px;color:var(--muted)">At 18 you choose: go pro straight from high school (×1.2 training growth until 21, but you'll barely play) — or take a college scholarship (starter minutes + ×1.35 growth, but $25K tuition a year puts you straight into debt).</small>
       <div class="btn-row">
         <button class="btn" id="btn-start" style="flex:1">Start Career</button>
         <button class="btn secondary" id="btn-setup-back">← Menu</button>
@@ -328,7 +339,7 @@
     <!-- Main -->
     <div class="main-panel">
       <div class="topbar">
-        <div class="club" id="tb-club">—<small id="tb-league">—</small></div>
+        <div class="club" id="tb-club"><span id="tb-club-label">—</span><small id="tb-league">—</small></div>
         <div class="season-info"><b id="tb-season">—</b><span id="tb-week">—</span></div>
       </div>
 
@@ -391,6 +402,15 @@
         <div class="panel">
           <h3>Player Shop <span class="sub">Invest your fortune — bank: <b id="shop-money" style="color:var(--green-bright)">—</b></span></h3>
           <div class="shop-grid" id="shop-grid"></div>
+        </div>
+        <div class="panel">
+          <h3>👔 Coaching Staff <span class="sub">Coaches multiply training gains for their stat — salary paid every week. Miss a payment and they walk.</span></h3>
+          <div class="shop-grid" id="coach-grid"></div>
+        </div>
+        <div class="panel">
+          <h3>📈 Fafico Stock Exchange <span class="sub">Prices move every matchday. Invest wisely — or gamble on MoonShot.</span></h3>
+          <div style="font-size:13.5px;margin-bottom:12px">Portfolio value: <b id="pf-value" style="color:var(--green-bright)">$0</b> · <span id="pf-profit"></span></div>
+          <div id="stock-list"></div>
         </div>
       </div>
 
@@ -459,6 +479,10 @@ const LEAGUES = [
   { tier:3, name:"National Second Division", strength:[66,76], wageMult:6 },
   { tier:4, name:"Regional Championship",    strength:[58,68], wageMult:2.2 },
   { tier:5, name:"Amateur District League",  strength:[48,58], wageMult:1 },
+  // tiers 6-8 are the school system — not reachable via transfers
+  { tier:6, name:"National College League",        strength:[46,56], wageMult:1 },
+  { tier:7, name:"State High School League",       strength:[36,46], wageMult:1 },
+  { tier:8, name:"Middle School District League",  strength:[28,38], wageMult:1 },
 ];
 const CLUB_NAMES = {
   1:["Real Madrera","FC Bavaria","Paris Étoile","Manchester Crown","Juvenal FC","Città Milano","Atlético Costa","Ajax Oranje","Lisboa Águias","Chelsford Blues","Borussia Westfalen","Internazionale Nord"],
@@ -466,6 +490,9 @@ const CLUB_NAMES = {
   3:["Union Cordoba","FC Sankt Pauli","Ipswich Town Hall","Granada Alhambra","Metz Lorraine","Cadiz Bahía","Hull Tigers","Parma Ducale","Bochum Ruhr","Sporting Braga Norte","Almería Sol","Nantes Canaris"],
   4:["Rio Verde FC","Deportivo Cactus","Puebla Angels","Toluca Devils","San Luis Royals","Oaxaca Warriors","Chivas del Valle","Monterrey Steel","Tijuana Border","Querétaro Roosters","León Emeralds","Pachuca Miners"],
   5:["Barrio United","Los Tigres del Sur","CD Esperanza","Atlético Callejero","Rayo Chiquito","Deportivo La Loma","Club Estrella","Halcones FC","La Cantera SC","Unión Vecinal","Real Potrero","Ferro Viejo"],
+  6:["State University Wolves","Coastal College Sharks","Tech Institute Circuits","Mountain U Climbers","Capital University Eagles","Bayside College Waves","Prairie State Bulls","Ironbridge Poly Hammers"],
+  7:["Central High Cougars","Eastwood Eagles","St. Mateo Saints","Northside Titans","Palm Valley Vipers","Riverside Rockets","Old Mill Mustangs","Harbor High Herons"],
+  8:["Maple Grove Middle","Cedar Park Colts","Río Verde Juniors","Lakeside Otters","Sunnyhill Cubs","Fox Hollow Foxes","Stonebrook Bears","Willow Creek Wolves"],
 };
 const NPC_FIRST = ["Marco","Jonas","Diego","Kwame","Yuto","Erik","Pablo","Liam","Sergei","Matheus","Ousmane","Tomás","Ivan","Ricardo","Emil","Andrés"];
 const NPC_LAST  = ["Silva","Berg","Ramírez","Okafor","Tanaka","Larsen","Duarte","Walker","Petrov","Costa","Traoré","Vidal","Moreno","Klein","Rossi","Vargas"];
@@ -477,7 +504,34 @@ const rnd = (a,b) => a + Math.random() * (b - a);
 const irnd = (a,b) => Math.floor(rnd(a, b + 1));
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-const money = n => n >= 1e6 ? "$" + (n/1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + Math.round(n/1e3) + "K" : "$" + Math.round(n);
+const money = n => {
+  const sign = n < 0 ? "-" : "";
+  n = Math.abs(n);
+  return sign + "$" + (n >= 1e6 ? (n/1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n/1e3) + "K" : Math.round(n));
+};
+
+// procedural team crest: colors + pattern are derived from the club's name
+const CREST_PALETTE = ["#c0392b","#2980b9","#27ae60","#8e44ad","#f39c12","#16a085","#d35400","#2c3e50","#e74c3c","#3498db","#e67e22","#1abc9c","#9b59b6","#f1c40f","#34495e","#a93226"];
+function crest(name, size = 18) {
+  let h = 0; for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  const c1 = CREST_PALETTE[h % CREST_PALETTE.length];
+  let c2 = CREST_PALETTE[((h >> 5) + 3) % CREST_PALETTE.length];
+  if (c2 === c1) c2 = "#ecf0f1";
+  const style = (h >> 3) % 4;
+  const initials = name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const shield = "M12 1 L23 5 V14 C23 21 18 25.5 12 27 C6 25.5 1 21 1 14 V5 Z";
+  const id = "cp" + (h % 1000000);
+  let deco = "";
+  if (style === 1) deco = `<rect x="12" y="0" width="12" height="28" fill="${c2}" clip-path="url(#${id})"/>`;
+  else if (style === 2) deco = `<g clip-path="url(#${id})" fill="${c2}"><rect x="4" y="0" width="4" height="28"/><rect x="12" y="0" width="4" height="28"/><rect x="20" y="0" width="4" height="28"/></g>`;
+  else if (style === 3) deco = `<path d="M0 6 L18 28 L26 28 L4 0 Z" fill="${c2}" clip-path="url(#${id})"/>`;
+  return `<svg width="${size}" height="${Math.round(size * 28 / 24)}" viewBox="0 0 24 28" style="vertical-align:-3px">
+    <defs><clipPath id="${id}"><path d="${shield}"/></clipPath></defs>
+    <path d="${shield}" fill="${c1}"/>${deco}
+    <path d="${shield}" fill="none" stroke="#00000066" stroke-width="1.5"/>
+    <text x="12" y="17.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff" stroke="#000000aa" stroke-width="2" style="paint-order:stroke" font-family="system-ui,sans-serif">${initials}</text>
+  </svg>`;
+}
 
 // attribute value including active temporary boosts
 function effAttr(p, k) {
@@ -506,20 +560,28 @@ function addBoost(attr, amt, games, label) {
 }
 const HERO_ATTR = { GK:"def", DEF:"def", MID:"pas", FWD:"pac" };
 
-function newPlayer(name, nation, pos) {
-  const base = () => irnd(42, 55);
-  const attrs = { pac:base(), sho:base(), pas:base(), dri:base(), def:base(), phy:irnd(38,48) };
+const STAGE_CFG = {
+  ms:      { tier:8, age:13, lo:30, hi:42, wage:10 },
+  hs:      { tier:7, age:15, lo:36, hi:48, wage:20 },
+  college: { tier:6, age:18, lo:42, hi:55, wage:120 },
+};
+
+function newPlayer(name, nation, pos, stage) {
+  const cfg = STAGE_CFG[stage] || STAGE_CFG.hs;
+  const base = () => irnd(cfg.lo, cfg.hi);
+  const attrs = { pac:base(), sho:base(), pas:base(), dri:base(), def:base(), phy:irnd(cfg.lo - 4, cfg.hi - 7) };
   // small positional head start
   if (pos === "FWD") { attrs.sho += 8; attrs.pac += 5; }
   if (pos === "MID") { attrs.pas += 8; attrs.dri += 5; }
   if (pos === "DEF") { attrs.def += 10; attrs.phy += 4; }
   if (pos === "GK")  { attrs.def += 12; attrs.phy += 6; }
   return {
-    name, nation, pos, age: 16,
+    name, nation, pos, age: cfg.age,
+    startStage: stage, path: null,  // path becomes "hs-pro" or "college" at graduation
     attrs,
     potential: irnd(84, 97),        // hidden ceiling
     energy: 100, form: 50, morale: 70,
-    money: 500, wage: 120,
+    money: 500, wage: cfg.wage,
     reputation: 5,                  // 0..100
     seasonStats: freshSeasonStats(),
     careerStats: { apps:0, goals:0, assists:0, cleanSheets:0, motm:0, ratingsSum:0, seasons:0 },
@@ -527,6 +589,8 @@ function newPlayer(name, nation, pos) {
     history: [],
     gearLevel: {},   // shop purchases: category -> tier owned
     tempBoosts: [],  // { attr, amt, games, fresh } hot-streak boosts from mini-games
+    portfolio: {},   // stock holdings: id -> { shares, cost }
+    coaches: {},     // hired coaches: attr -> tier (1-3)
   };
 }
 const freshSeasonStats = () => ({ apps:0, goals:0, assists:0, cleanSheets:0, motm:0, ratingsSum:0 });
@@ -541,11 +605,12 @@ function genLeague(tier) {
   return clubs;
 }
 
-function newGame(name, nation, pos, tier, clubName) {
-  const player = newPlayer(name, nation, pos);
+function newGame(name, nation, pos, stage, clubName) {
+  const player = newPlayer(name, nation, pos, stage);
+  const tier = (STAGE_CFG[stage] || STAGE_CFG.hs).tier;
   const clubs = genLeague(tier);
   const myClub = clubs.some(c => c.name === clubName) ? clubName : clubs[irnd(0, clubs.length - 1)].name;
-  player.wage = Math.round(120 * LEAGUES.find(l => l.tier === tier).wageMult);
+  if (stage === "college") { player.path = "college"; player.money -= 25000; } // year-one tuition
   G = {
     player, tier, clubName: myClub, clubs,
     season: 1, year: 2026, week: 1,
@@ -556,10 +621,12 @@ function newGame(name, nation, pos, tier, clubName) {
     eventCooldowns: {}, weekCount: 0,
     transferredThisSeason: false,
     scoutInterest: [],
+    stocks: initStocks(),
     retired: false,
   };
   addNews(`Welcome to ${myClub}! Coach says: "Show me you belong here, kid."`, "good");
-  addNews(`${player.name} (${player.age}) signs first contract: ${money(player.wage)}/week.`);
+  if (stage === "college") addNews(`🎓 Tuition bill arrives: $25K. Welcome to student debt, ${player.name}.`, "bad");
+  addNews(`${player.name} (${player.age}) joins ${myClub} — ${money(player.wage)}/week ${tier >= 7 ? "allowance" : tier === 6 ? "stipend" : "wage"}.`);
 }
 
 const npcName = () => pick(NPC_FIRST) + " " + pick(NPC_LAST);
@@ -641,7 +708,10 @@ function doTraining(t) {
   const ageFactor = p.age <= 21 ? 1.6 : p.age <= 25 ? 1.1 : p.age <= 29 ? 0.7 : 0.35;
   const headroom = clamp((p.potential - ovr) / 20, 0.1, 1.5);
   const attrRoom = clamp((99 - p.attrs[t.attr]) / 40, 0.1, 1.2);
-  const baseGain = rnd(0.6, 1.6) * ageFactor * headroom * attrRoom;
+  // school & path development bonuses
+  const stageMult = G.tier >= 7 ? 1.25 : G.tier === 6 ? 1.35 : (p.path === "hs-pro" && p.age <= 21 ? 1.2 : 1);
+  const coachMult = p.coaches && p.coaches[t.attr] ? COACH_TIERS[p.coaches[t.attr] - 1].mult : 1;
+  const baseGain = rnd(0.6, 1.6) * ageFactor * headroom * attrRoom * stageMult * coachMult;
   if (Math.random() < 0.4) { coachChallenge(t, baseGain); return; }
   applyTrainingGain(t, baseGain, 1);
   completeTraining(t);
@@ -698,7 +768,7 @@ const EVENTS = [
     { label:"Sign the deal", sub:p=>"+"+money(Math.round(300*p.reputation)), apply(p){ const amt = Math.round(300*p.reputation); p.money += amt; return [`Signed a boot sponsorship worth ${money(amt)}!`, "gold"]; } },
     { label:"Hold out for bigger brands", sub:"+2 Morale", apply(){ mor(2); return ["Turned down the boot deal. Betting on yourself."]; } },
   ]},
-  { id:"poker", w:6, cd:8, title:"🃏 Poker Night", text:p=>`The dressing-room poker game is on. Buy-in: ${money(pokerStake(p))}.`, choices:[
+  { id:"poker", w:6, cd:8, cond:p=>p.money>=500, title:"🃏 Poker Night", text:p=>`The dressing-room poker game is on. Buy-in: ${money(pokerStake(p))}.`, choices:[
     { label:"Take a seat", sub:"50/50 — double or nothing", apply(p){ const s = pokerStake(p); if (Math.random() < 0.5) { p.money += s; mor(6); return [`Cleaned out the poker table — won ${money(s)}!`, "good"]; } p.money -= s; mor(-5); return [`Lost ${money(s)} at poker. The keeper had a flush.`, "bad"]; } },
     { label:"Sit this one out", sub:"No risk", apply(){ return ["Skipped poker night and got an early sleep."]; } },
   ]},
@@ -814,6 +884,105 @@ const SHOP = [
   ]},
 ];
 
+// ============================== COACHING STAFF ==============================
+// Personal coaches multiply training gains for one stat. Salary is paid every week.
+const COACH_TIERS = [
+  { nm:"Junior Coach", mult:1.25, cost:1000 },
+  { nm:"Pro Coach",    mult:1.5,  cost:4000 },
+  { nm:"Elite Coach",  mult:2.0,  cost:10000 },
+];
+
+function hireCoach(attr, lvl) {
+  const p = G.player;
+  p.coaches = p.coaches || {};
+  if (lvl === 0) {
+    delete p.coaches[attr];
+    addNews(`👔 ${ATTR_NAMES[attr]} coach released.`);
+  } else {
+    const ct = COACH_TIERS[lvl - 1];
+    if (p.money < ct.cost) return;
+    p.money -= ct.cost; // first week's wages up front
+    p.coaches[attr] = lvl;
+    addNews(`👔 Hired a ${ct.nm} for ${ATTR_NAMES[attr]}: ×${ct.mult} training gains (${money(ct.cost)}/week).`, "good");
+  }
+  render(); saveGame();
+}
+
+// ============================== STOCK MARKET ==============================
+const STOCK_DEFS = [
+  { id:"safebank", nm:"SafeBank Savings",    ico:"🏦", base:100, vol:0.015, drift:0.004 },
+  { id:"goalmart", nm:"GoalMart Retail",     ico:"🛒", base:45,  vol:0.04,  drift:0.003 },
+  { id:"bootlace", nm:"Bootlace Industries", ico:"🥾", base:70,  vol:0.05,  drift:0.004 },
+  { id:"sweatco",  nm:"SweatCo Sportswear",  ico:"👕", base:120, vol:0.08,  drift:0.005 },
+  { id:"turftech", nm:"TurfTech Stadiums",   ico:"🌱", base:210, vol:0.10,  drift:0.006 },
+  { id:"kickr",    nm:"Kickr Social",        ico:"📱", base:80,  vol:0.16,  drift:0.007 },
+  { id:"moonshot", nm:"MoonShot Energy",     ico:"🚀", base:30,  vol:0.28,  drift:0.008 },
+];
+
+function initStocks() {
+  return STOCK_DEFS.map(d => {
+    let price = d.base * rnd(0.8, 1.2);
+    const hist = [price];
+    for (let i = 0; i < 11; i++) { // pre-seed some chart history
+      price = Math.max(0.5, price * (1 + d.drift + rnd(-d.vol, d.vol)));
+      hist.push(price);
+    }
+    return { id: d.id, nm: d.nm, ico: d.ico, vol: d.vol, drift: d.drift, price, hist };
+  });
+}
+
+function tickStocks() {
+  (G.stocks || []).forEach(s => {
+    let change = s.drift + rnd(-s.vol, s.vol);
+    if (Math.random() < 0.06) { // market event: surge or crash
+      const spike = rnd(s.vol * 2.5, s.vol * 5) * (Math.random() < 0.5 ? 1 : -1);
+      change += spike;
+      if (Math.abs(spike) > 0.12) {
+        addNews(`${spike > 0 ? "📈" : "📉"} ${s.nm} ${spike > 0 ? "surges" : "crashes"} ${Math.round(Math.abs(spike) * 100)}% ${spike > 0
+          ? pick(["after a viral ad campaign!", "on record earnings!", "after landing a huge sponsorship!"])
+          : pick(["after a scandal!", "on dreadful earnings!", "as the CEO resigns mid-interview!"])}`, spike > 0 ? "good" : "bad");
+      }
+    }
+    s.price = Math.max(0.5, s.price * (1 + change));
+    s.hist.push(s.price);
+    if (s.hist.length > 24) s.hist.shift();
+  });
+}
+
+function buyStock(id, qty) {
+  const p = G.player;
+  const s = G.stocks.find(x => x.id === id);
+  const cost = s.price * qty;
+  if (!s || p.money < cost) return;
+  p.money -= cost;
+  const h = p.portfolio[id] = p.portfolio[id] || { shares: 0, cost: 0 };
+  h.shares += qty;
+  h.cost += cost;
+  render(); saveGame();
+}
+
+function sellStock(id, qty) {
+  const p = G.player;
+  const s = G.stocks.find(x => x.id === id);
+  const h = p.portfolio[id];
+  if (!s || !h || !h.shares) return;
+  qty = Math.min(qty, h.shares);
+  const proceeds = s.price * qty;
+  p.money += proceeds;
+  h.cost *= (h.shares - qty) / h.shares;
+  h.shares -= qty;
+  if (!h.shares) delete p.portfolio[id];
+  render(); saveGame();
+}
+
+function spark(hist, w = 90, h = 26) {
+  if (!hist || hist.length < 2) return "";
+  const min = Math.min(...hist), max = Math.max(...hist), span = max - min || 1;
+  const pts = hist.map((v, i) => `${(i / (hist.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / span * (h - 4)).toFixed(1)}`).join(" ");
+  const up = hist[hist.length - 1] >= hist[0];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${up ? "var(--green-bright)" : "var(--red)"}" stroke-width="1.5"/></svg>`;
+}
+
 // ============================== TRANSFER MARKET ==============================
 // Reputation needed to join a club. Earlier in each tier's list = more prestigious.
 function repReq(tier, idx) {
@@ -896,26 +1065,28 @@ function beginMatch() {
 
   // --- squad selection ---
   const ovr = overall(p);
-  const gap = ovr + p.form * 0.08 - me.strength; // form helps selection
+  let gap = ovr + p.form * 0.08 - me.strength; // form helps selection
+  if (p.path === "hs-pro" && p.age <= 20) gap -= 7; // raw prospect: coaches don't trust you yet
   let minutes;
-  if (gap >= -4) minutes = 90;
+  if (G.tier === 6) minutes = Math.random() < 0.9 ? 90 : irnd(60, 85); // college recruits start
+  else if (gap >= -4) minutes = 90;
   else if (gap >= -10) minutes = Math.random() < 0.75 ? 90 : irnd(20, 45);
   else minutes = Math.random() < 0.35 ? irnd(10, 30) : 0;
   if (p.energy < 25 && minutes === 90) minutes = irnd(45, 70); // knackered players get subbed
 
   MD = { me, opp, minutes };
-  if (minutes >= 45 && Math.random() < 0.34) { runBigMoment(); return; }
+  if (minutes >= 45 && Math.random() < 0.42) { runBigMoment(); return; }
   finishMatch(null);
 }
 
 // ---------- big-moment mini-games ----------
 function runBigMoment() {
   const pos = G.player.pos;
-  if (pos === "GK") return gkPenaltyMoment();
-  if (pos === "DEF") return Math.random() < 0.8 ? tackleMoment() : penaltyMoment();
-  const pool = pos === "MID"
-    ? [freekickMoment, penaltyMoment, breakawayMoment, tackleMoment]
-    : [penaltyMoment, freekickMoment, breakawayMoment, breakawayMoment];
+  let pool;
+  if (pos === "GK") pool = [gkPenaltyMoment, crossClaimMoment, crossClaimMoment];
+  else if (pos === "DEF") pool = [tackleMoment, tackleMoment, headerMoment, penaltyMoment, crossClaimMoment];
+  else if (pos === "MID") pool = [freekickMoment, penaltyMoment, breakawayMoment, tackleMoment, volleyMoment, dribbleRunMoment];
+  else pool = [penaltyMoment, freekickMoment, breakawayMoment, headerMoment, volleyMoment, dribbleRunMoment];
   pick(pool)();
 }
 
@@ -1046,7 +1217,7 @@ function breakawayMoment() {
   ];
   showModal(`<div class="mg-wrap"><h2>💨 One-on-one with the keeper!</h2>
     <p class="fade-muted" style="margin:10px 0">${p.name} is clean through... what's the finish?</p>
-    ${opts.map((o, i) => `<button class="event-choice" data-bw="${i}"><b>${o.nm}</b><small>${o.sub}</small></button>`).join("")}</div>`);
+    ${opts.map((o, i) => `<button class="event-choice" data-bw="${i}"><b>${o.nm}</b><small>${o.sub} — ${Math.round(clamp(o.pr, 0, .95) * 100)}% chance</small></button>`).join("")}</div>`);
   document.querySelectorAll("[data-bw]").forEach(el => el.onclick = () => {
     const o = opts[+el.dataset.bw];
     const min = irnd(5, 88);
@@ -1060,6 +1231,98 @@ function breakawayMoment() {
       momentResultScreen("😤 Chance gone!", o.flair ? "The chip floats gently into the keeper's arms. Embarrassing." : "The keeper stands tall and wins the duel.",
         { goals:0, concede:0, ratingDelta:-0.4, line:`😤 ${min}' — ${p.name} fluffs the one-on-one chance.` });
     }
+  });
+}
+
+// BitLife-style scenario moment: pick an option, live with the outcome.
+function bitMoment(cfg) {
+  showModal(`<div class="mg-wrap"><h2>${cfg.title}</h2>
+    <p style="margin:12px 0;font-size:15px;line-height:1.6">${cfg.desc}</p>
+    ${cfg.options.map((o, i) => `<button class="event-choice" data-bm="${i}"><b>${o.label}</b><small>${o.sub} — ${Math.round(o.pr * 100)}% chance</small></button>`).join("")}</div>`);
+  document.querySelectorAll("[data-bm]").forEach(el => el.onclick = () => {
+    const o = cfg.options[+el.dataset.bm];
+    const min = irnd(5, 90);
+    const ok = Math.random() < o.pr;
+    const r = ok ? o.win : o.lose;
+    mor(r.mor || (ok ? 4 : -4));
+    if (ok && o.boost) addBoost(o.boost, 5, 2, r.boostLabel || "Match-winning moment");
+    momentResultScreen(r.head, r.sub, { goals: r.goals || 0, assists: r.assists || 0, concede: r.concede || 0, ratingDelta: r.rating, line: r.line.replace("{m}", min) });
+  });
+}
+
+function headerMoment() {
+  const p = G.player;
+  bitMoment({
+    title: "🎯 Corner swings in!",
+    desc: `The delivery is perfect and ${p.name} has lost the marker at the far post...`,
+    options: [
+      { label:"🔨 Thunder header", sub:`Uses PHY (${Math.round(effAttr(p,"phy"))})`, pr: clamp(0.30 + effAttr(p,"phy") * 0.005, .1, .9), boost:"phy",
+        win: { head:"💥 BULLET HEADER! GOAL!", sub:"You nearly broke the net with that one.", goals:1, rating:1.1, line:`💥 {m}' — ${p.name} powers a header into the roof of the net!` },
+        lose:{ head:"😩 Over the bar!", sub:"All power, no placement.", rating:-0.3, line:`😩 {m}' — ${p.name}'s free header sails over.` } },
+      { label:"🎯 Glancing header", sub:`Uses SHO (${Math.round(effAttr(p,"sho"))})`, pr: clamp(0.34 + effAttr(p,"sho") * 0.0045, .1, .9), boost:"sho",
+        win: { head:"⚽ PLACED TO PERFECTION!", sub:"Kissed into the corner. The keeper never moved.", goals:1, rating:1.1, line:`⚽ {m}' — ${p.name} glances a header into the far corner!` },
+        lose:{ head:"🧤 Straight at the keeper", sub:"Too gentle. Easy catch.", rating:-0.2, line:`🧤 {m}' — ${p.name}'s header is comfortably held.` } },
+      { label:"✨ Chest down & volley", sub:`Uses DRI+SHO (${Math.round((effAttr(p,"dri")+effAttr(p,"sho"))/2)})`, pr: clamp(0.22 + (effAttr(p,"dri")+effAttr(p,"sho")) * 0.0026, .1, .85), boost:"dri",
+        win: { head:"🤯 OH MY WORD!", sub:"Chest, swivel, volley — goal of the season contender!", goals:1, rating:1.5, mor:7, line:`🤯 {m}' — ${p.name} chests it down and volleys home an absolute worldie!` },
+        lose:{ head:"🎪 Air shot!", sub:"You swung, you missed, the crowd laughed.", rating:-0.5, mor:-6, line:`🎪 {m}' — ${p.name} fresh-airs the volley completely.` } },
+    ]
+  });
+}
+
+function volleyMoment() {
+  const p = G.player;
+  bitMoment({
+    title: "⏱️ 88th minute — the ball drops to you!",
+    desc: `Scores level. A clearance falls out of the sky on the edge of the box. The stadium holds its breath...`,
+    options: [
+      { label:"🚀 First-time screamer", sub:`Uses SHO (${Math.round(effAttr(p,"sho"))})`, pr: clamp(0.20 + effAttr(p,"sho") * 0.0045, .1, .8), boost:"sho",
+        win: { head:"🚀 SCENES! ABSOLUTE SCENES!", sub:"A last-minute rocket into the top bins. Bedlam.", goals:1, rating:1.6, mor:8, line:`🚀 {m}' — ${p.name} smashes a late volley into the top corner! SCENES!` },
+        lose:{ head:"🎈 Row Z", sub:"It's still climbing as it clears the stand.", rating:-0.4, line:`🎈 {m}' — ${p.name} blazes the big late chance over.` } },
+      { label:"🧊 Take a touch, place it", sub:`Uses DRI+SHO (${Math.round((effAttr(p,"dri")+effAttr(p,"sho"))/2)})`, pr: clamp(0.30 + (effAttr(p,"dri")+effAttr(p,"sho")) * 0.0028, .1, .85), boost:"sho",
+        win: { head:"⚽ ICE COLD!", sub:"Touch. Look up. Pass it into the net.", goals:1, rating:1.2, line:`⚽ {m}' — ${p.name} calmly slots the late chance home!` },
+        lose:{ head:"🚫 Blocked!", sub:"The extra touch let a defender slide in.", rating:-0.3, line:`🚫 {m}' — ${p.name}'s late effort is blocked at the last instant.` } },
+      { label:"🤝 Square it to the striker", sub:`Uses PAS (${Math.round(effAttr(p,"pas"))})`, pr: clamp(0.38 + effAttr(p,"pas") * 0.0045, .1, .9), boost:"pas",
+        win: { head:"🅰️ SELFLESS! ASSIST!", sub:"Your teammate taps it in and points straight at you.", assists:1, rating:0.9, line:`🅰️ {m}' — ${p.name} unselfishly squares for a tap-in!` },
+        lose:{ head:"😤 Cut out!", sub:"The pass is read. Chance gone.", rating:-0.3, line:`😤 {m}' — ${p.name}'s square ball is intercepted.` } },
+    ]
+  });
+}
+
+function dribbleRunMoment() {
+  const p = G.player;
+  bitMoment({
+    title: "💫 Space opens up on halfway!",
+    desc: `${p.name} collects the ball and the crowd rises — three defenders between you and the goal...`,
+    options: [
+      { label:"🌀 The full mazy run", sub:`Uses DRI (${Math.round(effAttr(p,"dri"))})`, pr: clamp(0.18 + effAttr(p,"dri") * 0.0048, .08, .8), boost:"dri",
+        win: { head:"🐐 MARADONA WHO?!", sub:"Past one, two, THREE — and finished! Iconic.", goals:1, rating:1.7, mor:9, line:`🐐 {m}' — ${p.name} slaloms through three defenders and scores a legendary solo goal!` },
+        lose:{ head:"🛑 Crowded out", sub:"The third defender finally snuffs it out.", rating:-0.2, line:`🛑 {m}' — ${p.name}'s mazy run ends in a crunching challenge.` } },
+      { label:"⚡ Beat one man, shoot early", sub:`Uses DRI+SHO (${Math.round((effAttr(p,"dri")+effAttr(p,"sho"))/2)})`, pr: clamp(0.28 + (effAttr(p,"dri")+effAttr(p,"sho")) * 0.0028, .1, .85), boost:"sho",
+        win: { head:"⚽ BANG!", sub:"Skip past one and arrow it low into the corner.", goals:1, rating:1.2, line:`⚽ {m}' — ${p.name} skips a challenge and fires low into the corner!` },
+        lose:{ head:"🧤 Saved!", sub:"Struck well, but the keeper was equal to it.", rating:0.1, line:`🧤 {m}' — ${p.name}'s driven effort is beaten away.` } },
+      { label:"👁️ Draw them in, release the winger", sub:`Uses PAS (${Math.round(effAttr(p,"pas"))})`, pr: clamp(0.36 + effAttr(p,"pas") * 0.0045, .1, .9), boost:"pas",
+        win: { head:"🅰️ SURGEON'S PASS!", sub:"Three defenders drawn, winger in, goal. Chef's kiss.", assists:1, rating:1.0, line:`🅰️ {m}' — ${p.name} draws the defence and slips in the winger. Assist!` },
+        lose:{ head:"😕 Overcooked", sub:"The through-ball runs long to the keeper.", rating:-0.2, line:`😕 {m}' — ${p.name}'s slide-rule pass has too much on it.` } },
+    ]
+  });
+}
+
+function crossClaimMoment() {
+  const p = G.player;
+  bitMoment({
+    title: "🧤 Dangerous cross under your bar!",
+    desc: `A wicked in-swinger, strikers lurking, your defenders ball-watching. Your call, ${p.name}...`,
+    options: [
+      { label:"👊 Punch through the crowd", sub:`Uses PHY (${Math.round(effAttr(p,"phy"))})`, pr: clamp(0.36 + effAttr(p,"phy") * 0.0045, .1, .9), boost:"phy",
+        win: { head:"👊 CLEARED!", sub:"You erupted through the bodies and hammered it away.", rating:0.8, line:`👊 {m}' — ${p.name} punches clear through a forest of players.` },
+        lose:{ head:"💔 Punched... to a striker", sub:"Weak punch. Falls kindly. Bundled in.", concede:1, rating:-0.9, mor:-6, line:`💔 {m}' — ${p.name}'s punch falls to a striker who scores.` } },
+      { label:"🧲 Catch it at the highest point", sub:`Uses DEF (${Math.round(effAttr(p,"def"))})`, pr: clamp(0.28 + effAttr(p,"def") * 0.005, .1, .88), boost:"def",
+        win: { head:"🧲 CLAIMED! LIKE VELCRO!", sub:"Plucked from the sky above everyone. Commanding.", rating:1.2, mor:6, line:`🧲 {m}' — ${p.name} rises above the chaos and claims the cross clean!` },
+        lose:{ head:"🫳 DROPPED IT!", sub:"It squirms loose... and in. Nightmare.", concede:1, rating:-1.1, mor:-8, line:`🫳 {m}' — ${p.name} spills the cross and it's bundled home.` } },
+      { label:"🧍 Stay on your line", sub:"The safe option", pr: 0.75,
+        win: { head:"😮‍💨 Header wide", sub:"You stayed put and the header flashed wide. Phew.", rating:0.2, line:`😮‍💨 {m}' — the header from the cross drifts just wide of ${p.name}'s post.` },
+        lose:{ head:"⚽ Free header, goal", sub:"Nobody attacked it. The striker did.", concede:1, rating:-0.7, line:`⚽ {m}' — an unchallenged header from the cross beats ${p.name}.` } },
+    ]
   });
 }
 
@@ -1100,7 +1363,8 @@ function finishMatch(moment) {
   let momentDelta = 0;
   if (moment) {
     goals += moment.goals;
-    gMe += moment.goals;
+    assists += moment.assists || 0;
+    gMe += moment.goals + (moment.assists || 0); // an assist means a teammate scored
     gOpp += moment.concede;
     momentDelta = moment.ratingDelta;
     events.push(moment.line);
@@ -1141,6 +1405,13 @@ function finishMatch(moment) {
   }
   p.money += p.wage;
   if (goals >= 2) p.money += 400 * G.season; // brace bonus
+  // coach salaries are paid weekly — miss a payment and they walk
+  for (const k of Object.keys(p.coaches || {})) {
+    const ct = COACH_TIERS[p.coaches[k] - 1];
+    if (p.money >= ct.cost) p.money -= ct.cost;
+    else { delete p.coaches[k]; addNews(`👔 Couldn't pay the ${ATTR_NAMES[k]} coach's ${money(ct.cost)} weekly wage — they walked.`, "bad"); }
+  }
+  tickStocks();
 
   // owned gear perks kick in during the week
   const lvl = p.gearLevel || {};
@@ -1169,8 +1440,8 @@ function finishMatch(moment) {
   addNews(`${me.name} ${gMe}–${gOpp} ${opp.name} — ${minutes > 0 ? `${p.name}: ${rating.toFixed(1)} rating` + (goals ? `, ${goals}⚽` : "") + (assists ? `, ${assists}🅰️` : "") : "did not play"}${motm ? " · MOTM ⭐" : ""}`,
     motm ? "gold" : res === "W" ? "good" : res === "L" ? "bad" : "");
 
-  // scouts take notice of big performances
-  if (minutes > 0 && (rating >= 7.8 || motm)) {
+  // scouts take notice of big performances (pros only — schools aren't in the market)
+  if (G.tier <= 5 && minutes > 0 && (rating >= 7.8 || motm)) {
     const chance = clamp((rating - 7.4) * 0.35, 0.15, 0.65);
     if (Math.random() < chance) {
       const targetTier = Math.random() < 0.7 ? Math.max(1, G.tier - 1) : G.tier;
@@ -1225,6 +1496,7 @@ function skipRound() { // used for injuries: team plays without you
   applyResult(me, opp, poissonish(clamp(1.35 + d*0.07,.15,4)), poissonish(clamp(1.35 - d*0.07,.15,4)));
   simulateOtherFixtures(me, opp);
   G.topScorerNPC.goals += Math.random() < 0.62 ? irnd(0, 2) : 0;
+  tickStocks();
   G.week++;
 }
 
@@ -1288,6 +1560,14 @@ function finalizeSeason(headlines, myPos, avg) {
     headlines.push(`📉 Age ${p.age}: the legs slow down a little...`);
   }
 
+  // school stages skip pro contract offers and follow the education path instead
+  if (G.tier >= 6) {
+    G.pendingOffers = null;
+    submitScore();
+    showSchoolSeasonModal(headlines, myPos, avg);
+    return;
+  }
+
   // transfer offers
   const offers = generateOffers(myPos, avg);
 
@@ -1297,6 +1577,107 @@ function finalizeSeason(headlines, myPos, avg) {
   G.pendingOffers = offers;
   showSeasonModal(headlines, myPos, avg, offers);
   submitScore(); // trophies may have changed — update the global board
+}
+
+// ============================== SCHOOL PATH ==============================
+function showSchoolSeasonModal(headlines, myPos, avg) {
+  const s = G.player.seasonStats;
+  showModal(`<h2>Season ${G.season} Review — ${G.year}</h2>
+    <div style="margin:12px 0;font-size:14px;line-height:1.6">
+      <div>Final position: <b>${myPos}${["st","nd","rd"][myPos-1] || "th"}</b> in the ${leagueInfo().name}</div>
+      <div>Your season: <b>${s.apps}</b> apps · <b>${s.goals}</b> goals · <b>${s.assists}</b> assists · <b>${avg ? avg.toFixed(2) : "—"}</b> avg rating</div>
+    </div>
+    ${headlines.length ? `<div style="margin:12px 0">${headlines.map(h => `<div class="news-item gold">${h}</div>`).join("")}</div>` : ""}
+    <div style="text-align:center;margin-top:16px"><button class="btn" id="school-next">Continue →</button></div>`);
+  $("school-next").onclick = stageProgress;
+}
+
+function stageProgress() {
+  const p = G.player;
+  if (G.tier === 8) { // middle school
+    if (p.age >= 15) showAdvanceToHS();
+    else { addNews("Another year of middle school ball. Keep grinding, kid."); startNewSeason(G.clubName, 8); }
+  } else if (G.tier === 7) { // high school
+    if (p.age >= 18) showGraduation();
+    else { addNews("Back for another high school season."); startNewSeason(G.clubName, 7); }
+  } else { // college
+    showCollegeDecision();
+  }
+}
+
+function showAdvanceToHS() {
+  const p = G.player;
+  const team = pick(CLUB_NAMES[7]);
+  showModal(`<h2>🎒 Off to High School!</h2>
+    <p style="margin:14px 0;line-height:1.7">${p.name} is 15 — middle school is done. You enroll and make the squad at ${crest(team, 17)} <b>${team}</b>. Bigger pitch, bigger rivals, bigger dreams.</p>
+    <div style="text-align:center"><button class="btn" id="hs-go">Start high school ball</button></div>`);
+  $("hs-go").onclick = () => {
+    p.wage = 20;
+    addNews(`🎒 ${p.name} moves up to ${team} in the ${LEAGUES.find(l => l.tier === 7).name}.`, "good");
+    startNewSeason(team, 7);
+  };
+}
+
+function showGraduation() {
+  const p = G.player;
+  const ovr = overall(p);
+  const proClub = pick(CLUB_NAMES[5]);
+  const proWage = Math.round((200 + ovr * 14) / 10) * 10;
+  const collegeTeam = pick(CLUB_NAMES[6]);
+  showModal(`<h2>🎓 Graduation Day — Decision Time</h2>
+    <p style="margin:12px 0;line-height:1.7">${p.name} is 18. Scouts and college recruiters are both calling. This choice shapes everything:</p>
+    <button class="event-choice" id="grad-pro"><b>⚽ Turn pro with ${crest(proClub, 16)} ${proClub}</b>
+      <small>Tier 5 · ${money(proWage)}/week · thrown in the deep end: ×1.2 training growth until 21, but coaches won't trust you — expect barely any minutes at first.</small></button>
+    <button class="event-choice" id="grad-college"><b>🎓 Scholarship at ${crest(collegeTeam, 16)} ${collegeTeam}</b>
+      <small>College league · guaranteed starter minutes + ×1.35 training growth — but tuition is $25K a year. You go straight into debt.</small></button>`);
+  $("grad-pro").onclick = () => {
+    p.path = "hs-pro";
+    p.wage = proWage;
+    addNews(`⚽ ${p.name} skips college and turns PRO with ${proClub}! Bold. Now earn those minutes.`, "gold");
+    startNewSeason(proClub, 5);
+  };
+  $("grad-college").onclick = () => {
+    p.path = "college";
+    p.money -= 25000;
+    p.wage = 120;
+    addNews(`🎓 ${p.name} commits to ${collegeTeam}! Starter minutes guaranteed... and a $25K tuition bill. Ouch.`, "gold");
+    startNewSeason(collegeTeam, 6);
+  };
+}
+
+function showCollegeDecision() {
+  const p = G.player;
+  const ovr = overall(p);
+  const forced = p.age >= 22;
+  const proClub = pick(CLUB_NAMES[5]);
+  const proWage = Math.round((200 + ovr * 14) / 10) * 10;
+  const star = ovr >= 62;
+  const starClub = star ? pick(CLUB_NAMES[4]) : null;
+  const starWage = Math.round((200 + ovr * 14) * 2.2 / 10) * 10;
+  showModal(`<h2>🎓 College Season Over${forced ? " — Final Year!" : ""}</h2>
+    <p style="margin:12px 0;line-height:1.7">${forced ? `You're 22 — eligibility is up. Time to turn pro.` : `Stay in school or chase the pro dream?`}${p.money < 0 ? ` Your student debt stands at <b style="color:var(--red)">${money(p.money)}</b>.` : ""}</p>
+    <button class="event-choice" id="col-pro"><b>⚽ Declare for the pros — ${crest(proClub, 16)} ${proClub}</b>
+      <small>Tier 5 · ${money(proWage)}/week · time to start paying off that debt.</small></button>
+    ${star ? `<button class="event-choice" id="col-star"><b>🌟 College star! ${crest(starClub, 16)} ${starClub} want you</b>
+      <small>Tier 4 · ${money(starWage)}/week · your college form skipped you a whole division!</small></button>` : ""}
+    ${!forced ? `<button class="event-choice" id="col-stay"><b>📚 Stay another year</b>
+      <small>Keep the starter minutes and ×1.35 growth — another $25K of tuition debt.</small></button>` : ""}`);
+  $("col-pro").onclick = () => {
+    p.wage = proWage;
+    addNews(`⚽ ${p.name} declares for the pros and signs with ${proClub}!`, "gold");
+    startNewSeason(proClub, 5);
+  };
+  if (star) $("col-star").onclick = () => {
+    p.wage = starWage;
+    rep(3);
+    addNews(`🌟 College standout ${p.name} skips Tier 5 entirely — straight to ${starClub} in Tier 4!`, "gold");
+    startNewSeason(starClub, 4);
+  };
+  if (!forced) $("col-stay").onclick = () => {
+    p.money -= 25000;
+    addNews(`📚 One more year of college ball — and one more $25K tuition bill.`, "bad");
+    startNewSeason(G.clubName, 6);
+  };
 }
 
 // ============================== CUP FINALS ==============================
@@ -1311,8 +1692,8 @@ function runContinentalCup(headlines, next) {
   let alive = true, exitRound = "";
   for (const round of ["Round of 16", "Quarter-final", "Semi-final"]) {
     const opp = opps.splice(irnd(0, opps.length - 1), 1)[0];
-    if (Math.random() < winChance) lines.push(`✅ ${round}: beat ${opp}`);
-    else { lines.push(`❌ ${round}: knocked out by ${opp}`); alive = false; exitRound = round; break; }
+    if (Math.random() < winChance) lines.push(`✅ ${round}: beat ${crest(opp, 15)} ${opp}`);
+    else { lines.push(`❌ ${round}: knocked out by ${crest(opp, 15)} ${opp}`); alive = false; exitRound = round; break; }
   }
   showModal(`<h2>🏆 Continental Champions Cup</h2>
     <p class="fade-muted" style="margin:8px 0">Europe's elite knockout — your cup run this season:</p>
@@ -1344,7 +1725,7 @@ function runContinentalCup(headlines, next) {
 
 function runWorldCup(headlines, next) {
   const p = G.player;
-  if (G.year % 4 !== 2 || p.reputation < 50) { next(); return; }
+  if (G.year % 4 !== 2 || p.reputation < 50 || G.tier > 5) { next(); return; }
   const ovr = overall(p);
   const winChance = clamp(0.35 + ovr * 0.003 + p.reputation * 0.002, 0.2, 0.85);
   const opps = NATIONS_POOL.filter(n => n !== p.nation);
@@ -1352,8 +1733,8 @@ function runWorldCup(headlines, next) {
   let alive = true, exitRound = "";
   for (const round of ["Group stage", "Round of 16", "Quarter-final", "Semi-final"]) {
     const opp = opps.splice(irnd(0, opps.length - 1), 1)[0];
-    if (Math.random() < winChance) lines.push(`✅ ${round}: ${p.nation} beat ${opp}`);
-    else { lines.push(`❌ ${round}: eliminated by ${opp}`); alive = false; exitRound = round; break; }
+    if (Math.random() < winChance) lines.push(`✅ ${round}: ${p.nation} beat ${crest(opp, 15)} ${opp}`);
+    else { lines.push(`❌ ${round}: eliminated by ${crest(opp, 15)} ${opp}`); alive = false; exitRound = round; break; }
   }
   showModal(`<h2>🌍 WORLD CUP ${G.year}</h2>
     <p style="margin:10px 0">${p.nation} call ${p.name} up for the World Cup!</p>
@@ -1434,7 +1815,7 @@ function finalShowdown(cfg) {
   function showMoment() {
     const m = moments[idx];
     showModal(`<div class="mg-wrap"><h2>${cfg.title}</h2>
-      <p class="fade-muted" style="margin:6px 0">vs ${cfg.opponent} · Moment ${idx + 1} of 4 &nbsp;${pips.join(" ")}</p>
+      <p class="fade-muted" style="margin:6px 0">vs ${crest(cfg.opponent, 16)} ${cfg.opponent} · Moment ${idx + 1} of 4 &nbsp;${pips.join(" ")}</p>
       <p style="margin:14px 0;font-size:15px;line-height:1.6">${m.text}</p>
       ${m.opts.map((o, i) => `<button class="event-choice" data-sd="${i}"><b>${o.label}</b><small>Uses ${ATTR_NAMES[o.stat]} (${Math.round(effAttr(p, o.stat))}) — ${Math.round(chanceFor(o.stat) * 100)}% chance</small></button>`).join("")}</div>`);
     document.querySelectorAll("[data-sd]").forEach(el => el.onclick = () => {
@@ -1486,7 +1867,7 @@ function generateOffers(myPos, avg) {
   const offers = [];
   // which tiers would want you?
   for (const L of LEAGUES) {
-    if (L.tier === G.tier) continue;
+    if (L.tier === G.tier || L.tier > 5) continue; // schools don't make contract offers
     const targetStr = (L.strength[0] + L.strength[1]) / 2;
     const appeal = ovr + p.reputation * 0.25 - targetStr;
     let chance = clamp(0.5 + appeal * 0.06, 0, 0.9);
@@ -1536,6 +1917,7 @@ function startNewSeason(clubName, tier) {
   G.topScorerNPC = { name: npcName(), goals: 0 };
   G.pendingOffers = null;
   G.transferredThisSeason = false;
+  for (let i = 0; i < 4; i++) tickStocks(); // the market keeps moving over the off-season
   addNews(`— Season ${G.season} (${G.year}) kicks off with ${clubName} in the ${leagueInfo().name}. —`);
   closeModal();
   if (G.pendingRetire || p.age >= 40) { retire(true); return; }
@@ -1561,6 +1943,12 @@ function legacyRank(p) {
 function retire(forced) {
   const p = G.player;
   G.retired = true;
+  // cash out the stock portfolio into the final fortune
+  for (const id in p.portfolio || {}) {
+    const s = (G.stocks || []).find(x => x.id === id);
+    if (s && p.portfolio[id].shares) p.money += Math.round(p.portfolio[id].shares * s.price);
+  }
+  p.portfolio = {};
   const [title, sub] = legacyRank(p);
   // bank this career's trophies into the account, then close the save slot
   const accs = loadAccounts();
@@ -1618,11 +2006,12 @@ function render() {
   $("val-morale").textContent = Math.round(p.morale);
   $("pc-wage").textContent = money(p.wage);
   $("pc-money").textContent = money(p.money);
+  $("pc-money").style.color = p.money < 0 ? "var(--red)" : "";
   $("pc-rep").textContent = Math.round(p.reputation) + " / 100";
 
   // topbar
-  $("tb-club").childNodes[0].textContent = G.clubName;
-  $("tb-league").textContent = leagueInfo().name + " (Tier " + G.tier + ")";
+  $("tb-club-label").innerHTML = crest(G.clubName, 20) + " " + G.clubName;
+  $("tb-league").textContent = leagueInfo().name + (G.tier <= 5 ? " (Tier " + G.tier + ")" : " · 🎓");
   $("tb-season").textContent = `Season ${G.season} · ${G.year}`;
   const r = roundsPlayed();
   $("tb-week").textContent = r < G.totalRounds ? `Matchday ${r + 1} of ${G.totalRounds}` : "Season complete";
@@ -1630,7 +2019,7 @@ function render() {
   // actions
   $("action-grid").innerHTML = TRAININGS.map(t =>
     `<div class="action-card ${G.lastTraining === t.id ? "done" : ""}" data-train="${t.id}">
-      <div class="ico">${t.ico}</div><div class="nm">${t.nm}</div><div class="fx">${t.fx}${t.cost ? " · −" + t.cost + " NRG" : ""}</div>
+      <div class="ico">${t.ico}</div><div class="nm">${t.nm}</div><div class="fx">${t.fx}${t.cost ? " · −" + t.cost + " NRG" : ""}${t.attr && p.coaches && p.coaches[t.attr] ? ` · 👔×${COACH_TIERS[p.coaches[t.attr]-1].mult}` : ""}</div>
     </div>`).join("");
   $("act-hint").textContent = G.trainedThisWeek ? "Activity done — time for the match!" : "Pick one activity, then play your match";
   document.querySelectorAll("[data-train]").forEach(el => {
@@ -1644,7 +2033,7 @@ function render() {
   const me = myClubObj();
   if (opp) {
     const fav = me.strength + (overall(p) - me.strength) * .25 > opp.strength;
-    $("next-match-info").innerHTML = `<b>${G.clubName}</b> <span class="fade-muted">(str ${me.strength})</span> vs <b>${opp.name}</b> <span class="fade-muted">(str ${opp.strength})</span> ${fav ? "— you're favourites." : "— tough one."}`;
+    $("next-match-info").innerHTML = `${crest(G.clubName, 18)} <b>${G.clubName}</b> <span class="fade-muted">(str ${me.strength})</span> vs ${crest(opp.name, 18)} <b>${opp.name}</b> <span class="fade-muted">(str ${opp.strength})</span> ${fav ? "— you're favourites." : "— tough one."}`;
   } else {
     $("next-match-info").innerHTML = `<span class="fade-muted">The season is over. Time to talk contracts...</span>`;
   }
@@ -1658,7 +2047,7 @@ function render() {
   // table
   $("table-title").textContent = leagueInfo().name;
   $("league-table-body").innerHTML = sortedTable().map((c, i) =>
-    `<tr class="${c.name === G.clubName ? "me" : ""}"><td>${i+1}</td><td>${c.name}</td><td class="num">${c.w+c.d+c.l}</td><td class="num">${c.w}</td><td class="num">${c.d}</td><td class="num">${c.l}</td><td class="num">${c.gf - c.ga}</td><td class="num">${c.pts}</td></tr>`).join("");
+    `<tr class="${c.name === G.clubName ? "me" : ""}"><td>${i+1}</td><td>${crest(c.name, 15)} ${c.name}</td><td class="num">${c.w+c.d+c.l}</td><td class="num">${c.w}</td><td class="num">${c.d}</td><td class="num">${c.l}</td><td class="num">${c.gf - c.ga}</td><td class="num">${c.pts}</td></tr>`).join("");
 
   // stats
   const s = p.seasonStats;
@@ -1694,19 +2083,71 @@ function render() {
   }).join("");
   document.querySelectorAll("[data-shop]").forEach(el => el.onclick = () => buyItem(el.dataset.shop));
 
+  // coaching staff
+  $("coach-grid").innerHTML = Object.keys(ATTR_NAMES).map(k => {
+    const lvl = (p.coaches || {})[k] || 0;
+    const tr = TRAININGS.find(x => x.attr === k);
+    return `<div class="shop-card">
+      <div class="ico">${tr.ico}</div>
+      <div class="nm">${ATTR_NAMES[k]} Coach</div>
+      <div class="owned">${lvl ? `<b>${COACH_TIERS[lvl-1].nm}</b> · ×${COACH_TIERS[lvl-1].mult} gains · ${money(COACH_TIERS[lvl-1].cost)}/week` : "No coach hired"}</div>
+      <div class="next" style="display:flex;flex-direction:column;gap:6px">
+        ${COACH_TIERS.map((ct, i) => lvl === i + 1
+          ? `<button class="btn gold" disabled>✓ ${ct.nm} ×${ct.mult}</button>`
+          : `<button class="btn secondary" data-coach="${k}|${i+1}" ${p.money < ct.cost ? "disabled" : ""}>${ct.nm} ×${ct.mult} — ${money(ct.cost)}/wk</button>`).join("")}
+        ${lvl ? `<button class="btn danger" data-coach="${k}|0" style="padding:6px 10px;font-size:12px">✕ Fire coach</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-coach]").forEach(el => el.onclick = () => {
+    const [k, l] = el.dataset.coach.split("|");
+    hireCoach(k, +l);
+  });
+
+  // stock exchange
+  const port = p.portfolio || {};
+  let pfValue = 0, pfCost = 0;
+  $("stock-list").innerHTML = (G.stocks || []).map(s => {
+    const h = port[s.id] || { shares: 0, cost: 0 };
+    const val = h.shares * s.price;
+    pfValue += val; pfCost += h.cost;
+    const prev = s.hist.length > 1 ? s.hist[s.hist.length - 2] : s.price;
+    const chg = (s.price - prev) / prev * 100;
+    const profit = val - h.cost;
+    return `<div class="stock-row">
+      <div class="st-info"><b>${s.ico} ${s.nm}</b>
+        <small>$${s.price.toFixed(2)} <span style="color:${chg >= 0 ? "var(--green-bright)" : "var(--red)"}">${chg >= 0 ? "▲" : "▼"}${Math.abs(chg).toFixed(1)}%</span>${h.shares ? ` · own ${h.shares} = ${money(val)} <span style="color:${profit >= 0 ? "var(--green-bright)" : "var(--red)"}">(${profit >= 0 ? "+" : "−"}${money(Math.abs(profit))})</span>` : ""}</small>
+      </div>
+      ${spark(s.hist)}
+      <div class="st-btns">
+        <button class="btn" data-buy="${s.id}|1" ${p.money < s.price ? "disabled" : ""}>Buy 1</button>
+        <button class="btn" data-buy="${s.id}|10" ${p.money < s.price * 10 ? "disabled" : ""}>×10</button>
+        <button class="btn secondary" data-sell="${s.id}|1" ${!h.shares ? "disabled" : ""}>Sell 1</button>
+        <button class="btn secondary" data-sell="${s.id}|all" ${!h.shares ? "disabled" : ""}>All</button>
+      </div></div>`;
+  }).join("");
+  $("pf-value").textContent = money(pfValue);
+  const pfP = pfValue - pfCost;
+  $("pf-profit").innerHTML = pfCost > 0
+    ? `unrealised: <b style="color:${pfP >= 0 ? "var(--green-bright)" : "var(--red)"}">${pfP >= 0 ? "+" : "−"}${money(Math.abs(pfP))}</b>`
+    : `<span class="fade-muted">no positions yet</span>`;
+  document.querySelectorAll("[data-buy]").forEach(el => el.onclick = () => { const [id, q] = el.dataset.buy.split("|"); buyStock(id, +q); });
+  document.querySelectorAll("[data-sell]").forEach(el => el.onclick = () => { const [id, q] = el.dataset.sell.split("|"); sellStock(id, q === "all" ? Infinity : +q); });
+
   // transfer market
   G.scoutInterest = (G.scoutInterest || []).filter(s => s.until > G.weekCount);
   const myRep = Math.round(p.reputation);
-  $("tm-rep").textContent = myRep + " / 100";
-  $("transfer-list").innerHTML = LEAGUES.map(L => {
+  const inSchool = G.tier > 5;
+  $("tm-rep").textContent = inSchool ? "🎓 in school — market locked until you turn pro" : myRep + " / 100";
+  $("transfer-list").innerHTML = LEAGUES.filter(L => L.tier <= 5).map(L => {
     const rows = CLUB_NAMES[L.tier].map((n, i) => {
       const req = repReq(L.tier, i);
       const isCurrent = n === G.clubName;
       const scout = (G.scoutInterest || []).find(s => s.club === n);
       const unlocked = myRep >= req || !!scout;
-      const can = !isCurrent && unlocked && !G.transferredThisSeason;
+      const can = !isCurrent && unlocked && !G.transferredThisSeason && !inSchool;
       return `<div class="transfer-row${isCurrent ? " current" : ""}">
-        <div class="tr-club">${n}
+        <div class="tr-club">${crest(n, 16)} ${n}
           <span class="tr-req ${unlocked ? "ok" : ""}">${L.name} · ${scout ? `🔥 SCOUTING YOU — rep waived, ${scout.until - G.weekCount} matchday${scout.until - G.weekCount > 1 ? "s" : ""} left` : unlocked ? "✓ Unlocked" : "🔒 Requires"} ${scout ? "" : "REP " + req}</span>
         </div>
         ${isCurrent
@@ -1743,9 +2184,9 @@ function showMatchModal(me, opp, gMe, gOpp, events, minutes, rating, motm) {
   showModal(`
     <h2 style="text-align:center">Full Time</h2>
     <div class="scoreline">
-      <div class="team">${me.name}</div>
+      <div class="team">${crest(me.name, 30)}<br>${me.name}</div>
       <div class="score">${gMe} – ${gOpp}</div>
-      <div class="team">${opp.name}</div>
+      <div class="team">${crest(opp.name, 30)}<br>${opp.name}</div>
     </div>
     <div class="match-events">${events.length ? events.map(e => `<div class="ev">${e}</div>`).join("") : `<div class="ev fade-muted">A quiet afternoon — no highlights involving you.</div>`}</div>
     <div style="text-align:center;margin-bottom:18px">
@@ -1762,7 +2203,7 @@ function showSeasonModal(headlines, myPos, avg, offers) {
   const s = p.seasonStats;
   const offerHtml = offers.map((o, i) => `
     <div class="offer-card">
-      <div class="oc-club">${o.renew ? "🖊️ Stay at " : "✈️ "}${o.club}<span class="badge ${o.tier<=1?"t1":o.tier<=2?"t2":""}">Tier ${o.tier}</span></div>
+      <div class="oc-club">${o.renew ? "🖊️ " : "✈️ "}${crest(o.club, 17)} ${o.renew ? "Stay at " : ""}${o.club}<span class="badge ${o.tier<=1?"t1":o.tier<=2?"t2":""}">Tier ${o.tier}</span></div>
       <div class="oc-details">${o.league} · Wage: <b style="color:var(--green-bright)">${money(o.wage)}/week</b>${o.renew ? " (contract renewal)" : ""}</div>
       <button class="btn" style="padding:8px 18px;font-size:13px" onclick="acceptOffer(${i})">${o.renew ? "Renew" : "Sign"}</button>
     </div>`).join("");
@@ -1812,6 +2253,9 @@ function migrateState(g) {
   if (!g.player.tempBoosts) g.player.tempBoosts = [];
   if (g.transferredThisSeason === undefined) g.transferredThisSeason = false;
   if (!g.scoutInterest) g.scoutInterest = [];
+  if (!g.stocks) g.stocks = initStocks();
+  if (!g.player.portfolio) g.player.portfolio = {};
+  if (!g.player.coaches) g.player.coaches = {};
   return g;
 }
 
@@ -1893,7 +2337,7 @@ function showMenu() {
   $("save-list").innerHTML = ids.length ? ids.map(id => {
     const s = acc.saves[id];
     return `<div class="transfer-row">
-      <div class="tr-club" style="text-align:left">${s.player.name} — ${s.clubName}
+      <div class="tr-club" style="text-align:left">${s.player.name} — ${crest(s.clubName, 15)} ${s.clubName}
         <span class="tr-req">Season ${s.season} · Age ${s.player.age} · ${POSITIONS[s.player.pos]} · 🏆 ${(s.player.trophies || []).length}</span>
       </div>
       <div style="display:flex;gap:6px">
@@ -1990,26 +2434,22 @@ document.querySelectorAll(".pos-btn").forEach(b => b.onclick = () => {
   selectedPos = b.dataset.pos;
 });
 
-// starting league & club pickers
-const LEAGUE_HINTS = {
-  5: "Beginner — small clubs, guaranteed minutes. The classic rags-to-riches start.",
-  4: "Easy — modest clubs, you should still start most weeks.",
-  3: "Competitive — decent wages, but you'll have to earn your place.",
-  2: "Hard — strong squads. Expect the bench until you improve.",
-  1: "Legendary — elite football from day one. You will barely play at 16. Good luck.",
-};
-function fillClubSelect() {
-  $("inp-club").innerHTML = CLUB_NAMES[+$("inp-league").value].map(n => `<option>${n}</option>`).join("");
-  $("league-hint").textContent = LEAGUE_HINTS[+$("inp-league").value];
+// starting stage & school team pickers
+let selectedStage = "hs";
+function fillSchoolSelect() {
+  $("inp-club").innerHTML = CLUB_NAMES[STAGE_CFG[selectedStage].tier].map(n => `<option>${n}</option>`).join("");
 }
-$("inp-league").innerHTML = [...LEAGUES].sort((a, b) => b.tier - a.tier)
-  .map(L => `<option value="${L.tier}" ${L.tier === 5 ? "selected" : ""}>Tier ${L.tier} — ${L.name}</option>`).join("");
-$("inp-league").onchange = fillClubSelect;
-fillClubSelect();
+document.querySelectorAll("#stage-grid .pos-btn").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#stage-grid .pos-btn").forEach(x => x.classList.remove("selected"));
+  b.classList.add("selected");
+  selectedStage = b.dataset.stage;
+  fillSchoolSelect();
+});
+fillSchoolSelect();
 
 $("btn-start").onclick = () => {
   const name = $("inp-name").value.trim() || "Alex Doe";
-  newGame(name, $("inp-nation").value, selectedPos, +$("inp-league").value, $("inp-club").value);
+  newGame(name, $("inp-nation").value, selectedPos, selectedStage, $("inp-club").value);
   G.slotId = "s" + Date.now();
   showScreen("game-screen");
   render();
